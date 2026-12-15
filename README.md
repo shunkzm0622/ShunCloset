@@ -1,3 +1,5 @@
+> **OBSOLETE — không tiếp tục phát triển.** Luồng Supabase hai tài khoản/mã mời được lưu để tham khảo; nhánh main chuyển sang xác thực cùng cơ chế Shun Home.
+
 # Shun Closet ♡
 
 **Our wardrobe. Our style. Our story.**
