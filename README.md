@@ -62,3 +62,17 @@ Shun Closet v0.1.0
 - Plans do not count as wear history until explicitly confirmed on/after the planned date. Repeated confirmation blocked.
 - Laundry removed from UI and recommendations. Existing laundry statuses normalized to in-use; inactive items remain inactive. Old backups gain an empty plans array.
 - Photo compression unchanged; shared hosting still pending. Logic smoke tests passed, real browser/device testing pending.
+
+## v1.0.0 RC1 — Planned feature set
+
+| Scope | Status |
+| --- | --- |
+| v0.6 Advanced Personal Stylist | Implemented: rule-based color compatibility, style and history ranking, ratings |
+| v0.7 Fashion Analytics | Implemented: period/owner filters, wear counts, cost per wear, purposes and monthly usage |
+| v0.8 Couple Outfit | Implemented: matching/harmonious/independent palettes, no shared-item overlap |
+| v0.9 Performance and sync | Implemented: lazy images, pagination, storage-size display, stale-tab protection, server revision checks |
+| v1.0 Release | RC1 only; 11 local logic checks passed. Browser/iPhone/model/hosted integration testing outstanding |
+
+Photos keep the existing compression and localStorage design, as agreed. Separate R2/IndexedDB storage is deferred. Hosted D1 still has a 1.8 MB snapshot limit; production hosting and private email grants are not deployed. Do not describe these as live features. Supabase invitation branch remains obsolete. No laundry management.
+
+Run `node tests/smoke.cjs` from repository root. See [release checklist](docs/RELEASE_CHECKLIST.md).
