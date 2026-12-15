@@ -1,0 +1,6 @@
+const fs=require('node:fs'),path=require('node:path')
+const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'public')
+fs.mkdirSync(out,{recursive:true})
+for(const file of ['app.js','cloud.js','vision-worker.js','icon.svg','manifest.webmanifest'])fs.copyFileSync(path.join(root,file),path.join(out,file))
+let html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('</head>','<meta name="shun-hosted" content="1"></head>')
+fs.writeFileSync(path.join(out,'closet.html'),html)
