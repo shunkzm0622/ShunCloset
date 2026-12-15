@@ -41,3 +41,7 @@ Shun Closet v0.1.0
 - Hai tài khoản email OTP, tủ chung riêng tư, mã mời một lần, đồng bộ snapshot có kiểm tra revision.
 - Chưa có backend chạy thực tế; xem [hướng dẫn cấu hình](docs/CLOUD_SETUP.md) và [SQL schema](supabase/schema.sql).
 - Đồng bộ thủ công; không tự gộp các thay đổi xung đột. Vẫn lưu cục bộ và xuất JSON.
+
+## v0.3.1 — Kết nối mặc định
+- Project URL và publishable key đã được cấu hình sẵn; người dùng chỉ cần đăng nhập. Publishable key là khóa phía client, không phải secret key.
+- Cần chạy SQL schema và tạo hai tài khoản xác thực trên Supabase trước khi sử dụng; chưa xác minh backend thực tế.
