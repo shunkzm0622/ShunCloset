@@ -82,7 +82,49 @@ function changeMonth(n){month=new Date(month.getFullYear(),month.getMonth()+n,1)
 function history(){let y=month.getFullYear(),m=month.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),logs=db.logs.filter(l=>historyOwner==="all"||l.owner===historyOwner);return '<div class="row between"><h2>Lịch sử mặc đồ</h2><button onclick="go(\'planner\')">Lịch dự kiến</button></div>'+seg(["all","Anh","Be"],historyOwner,"setHistory")+'<div class="card stack"><div class="row between"><button onclick="changeMonth(-1)">‹</button><b>Tháng '+(m+1)+', '+y+'</b><button onclick="changeMonth(1)">›</button></div><div class="calendar">'+["T2","T3","T4","T5","T6","T7","CN"].map(x=>'<small>'+x+'</small>').join("")+'<span></span>'.repeat(offset)+Array.from({length:days},(_,k)=>{let d=localDate(new Date(y,m,k+1)),owners=[...new Set(logs.filter(l=>l.date===d).map(l=>l.owner))];return '<button class="'+(d===day?"active":"")+'" onclick="chooseDay(\''+d+'\')">'+(k+1)+'<div class="dots">'+owners.map(o=>'<i class="dot '+o+'"></i>').join("")+'</div></button>'}).join("")+'</div><div class="row">'+own("Anh")+own("Be")+'</div></div><h3>Nhật ký ngày '+esc(day.split("-").reverse().join("/"))+'</h3>'+(logs.some(l=>l.date===day)?logs.filter(l=>l.date===day).map(o=>outfitRow(o)).join(""):empty("Chưa có nhật ký","Chọn ngày khác hoặc ghi nhận outfit mới."))}
 function stats(){return advancedStats()}
 function storageSummary(){let bytes=new Blob([JSON.stringify(db)]).size;return '<div class="card stack"><h3>Dung lượng dữ liệu</h3><small>'+(bytes/1024/1024).toFixed(2)+' MiB · bao gồm ảnh, lịch sử và dữ liệu AI</small>'+(bytes>1500000?'<small>Cần sao lưu. Bản cloud dự kiến giới hạn 1.8 MB mỗi snapshot.</small>':"")+'</div>'}
-function settings(){return '<h2>Cài đặt</h2><div class="card row between"><div><h3>Anh &amp; Bé &lt;3</h3><small>Our wardrobe. Our style. Our story.</small></div>♡</div>'+[["Quản lý loại trang phục","categories"],["Quản lý phân loại & thẻ","tags"]].map(([t,k])=>'<button class="card row between" onclick="manage(\''+k+'\')">'+t+' <small>'+db[k].length+' mục ›</small></button>').join("")+(typeof cloudCard==='function'?cloudCard():'')+storageSummary()+'<div class="card stack"><h3>Sao lưu & khôi phục</h3><small>Dữ liệu lưu trong trình duyệt; đồng bộ cloud là tùy chọn.</small><button onclick="backup()">Xuất bản sao JSON</button><label>Khôi phục từ JSON (thay toàn bộ dữ liệu)</label><input type="file" accept=".json,application/json" onchange="restore(this)"></div><button class="card row between" onclick="audit()">Audit Trail <small>'+db.audit.length+' sự kiện ›</small></button><div class="card"><h3>Shun Closet v1.0.0 RC1</h3><small>Tủ đồ riêng tư · Không gửi ảnh cá nhân lên GitHub.</small></div>'}
+const closetVersion="1.0.0-rc.2"
+function updatePanel(){
+ show(head("Cập nhật ứng dụng")+'<div class="stack"><p>Phiên bản hiện tại <b>'+closetVersion+'</b></p><small id="updateNote" aria-live="polite"></small><button class="primary full" style="display:none" id="updateApply">Tải giao diện mới</button><button id="updateCheck" onclick="checkAppUpdate()">Kiểm tra cập nhật</button><small>Ảnh và dữ liệu đã lưu trên thiết bị được giữ nguyên.</small></div>')
+ checkAppUpdate()
+}
+function versionParts(v){
+ const m=typeof v==="string"&&/^(\d{1,8})\.(\d{1,8})\.(\d{1,8})(?:-rc\.(\d{1,8}))?$/.exec(v)
+ if(!m)throw Error("version")
+ return [+m[1],+m[2],+m[3],m[4]===undefined?Infinity:+m[4]]
+}
+async function checkAppUpdate(){
+ const note=$("#updateNote"),apply=$("#updateApply"),check=$("#updateCheck")
+ if(!note||check.disabled)return
+ check.disabled=true;apply.style.display="none";note.textContent="Đang kiểm tra…"
+ try{
+  const url=new URL("app-update.json",location.href)
+  url.searchParams.set("check",Date.now())
+  const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(12000)})
+  if(!res.ok)throw Error("network")
+  const v=(await res.json()).interfaceVersion,a=versionParts(v),b=versionParts(closetVersion)
+  const delta=a.map((x,i)=>x-b[i]).find(x=>x)||0
+  note.textContent=delta>0?"Có phiên bản mới "+v+".":delta<0?"Máy đang dùng bản mới hơn bản công bố.":"Bạn đang dùng phiên bản mới nhất."
+  if(delta<0)return
+  apply.textContent=delta?"Tải giao diện mới":"Tải lại giao diện"
+  apply.style.display="block"
+  apply.onclick=async()=>{
+   if(typeof syncBusy!=="undefined"&&syncBusy){note.textContent="Đang đồng bộ. Hãy thử lại sau khi hoàn tất.";return}
+   apply.disabled=check.disabled=true
+   try{
+    note.textContent="Đang tải giao diện…"
+    const next=new URL(location.href)
+    next.searchParams.set("shun-update",Date.now().toString(36))
+    const page=await fetch(next,{cache:"reload"})
+    if(!page.ok||page.redirected||!(await page.text()).includes("Shun Closet"))throw Error("page")
+    const script=await fetch(new URL("app.js",next),{cache:"reload"})
+    if(!script.ok||!(await script.text()).includes('const closetVersion="'+v+'"'))throw Error("pending")
+    location.replace(next.href)
+   }catch{note.textContent="Chưa tải được bản cập nhật. Hãy kiểm tra kết nối và thử lại.";apply.disabled=check.disabled=false}
+  }
+ }catch{note.textContent="Không kiểm tra được phiên bản. Hãy kiểm tra kết nối và thử lại."}
+ finally{check.disabled=false}
+}
+function settings(){return '<h2>Cài đặt</h2><div class="card row between"><div><h3>Anh &amp; Bé &lt;3</h3><small>Our wardrobe. Our style. Our story.</small></div>♡</div>'+[["Quản lý loại trang phục","categories"],["Quản lý phân loại & thẻ","tags"]].map(([t,k])=>'<button class="card row between" onclick="manage(\''+k+'\')">'+t+' <small>'+db[k].length+' mục ›</small></button>').join("")+(typeof cloudCard==='function'?cloudCard():'')+storageSummary()+'<div class="card stack"><h3>Sao lưu & khôi phục</h3><small>Dữ liệu lưu trong trình duyệt; đồng bộ cloud là tùy chọn.</small><button onclick="backup()">Xuất bản sao JSON</button><label>Khôi phục từ JSON (thay toàn bộ dữ liệu)</label><input type="file" accept=".json,application/json" onchange="restore(this)"></div><button class="card row between" onclick="audit()">Audit Trail <small>'+db.audit.length+' sự kiện ›</small></button><button class="card row between" onclick="updatePanel()">Cập nhật ứng dụng <small>v'+closetVersion+' ›</small></button><div class="card"><h3>Shun Closet v'+closetVersion+'</h3><small>Tủ đồ riêng tư · Không gửi ảnh cá nhân lên GitHub.</small></div>'}
 function manage(k){show(head(k==="categories"?"Loại trang phục":"Phân loại & thẻ")+'<div class="stack">'+db[k].map((t,j)=>'<div class="row between"><span>'+esc(t.name)+(t.code?' <small>'+esc(t.code)+'</small>':'')+'</span><div class="row"><button onclick="renameTag(\''+k+'\','+j+')">Sửa</button><button onclick="toggleTag(\''+k+'\','+j+')">'+(t.active?"Bật":"Tắt")+'</button></div></div>').join("")+'<button class="primary" onclick="addTag(\''+k+'\')">+ Thêm danh mục</button></div>')}
 function toggleTag(k,j){db[k][j].active=!db[k][j].active;save("Bật/tắt "+db[k][j].name);render();manage(k)}
 function renameTag(k,j){let t=db[k][j],n=prompt("Tên mới",t.name)?.trim();if(!n||db[k].some((x,i)=>i!==j&&x.name===n))return;if(k==="tags"){db.items.forEach(i=>i.tags=i.tags.map(x=>x===t.name?n:x));db.outfits.forEach(o=>{if(o.purpose===t.name)o.purpose=n});db.logs.forEach(o=>{if(o.purpose===t.name)o.purpose=n})}t.name=n;save("Đổi tên danh mục "+n);render();manage(k)}
