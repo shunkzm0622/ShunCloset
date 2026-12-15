@@ -5,7 +5,7 @@
   "scripts": {
     "prepare": "node prepare.cjs",
     "build": "node prepare.cjs && next build",
-    "test": "node ../tests/smoke.cjs"
+    "test": "node ../tests/smoke.cjs && node ../tests/sync.cjs"
   },
   "dependencies": {
     "next": "^15.5.0",
