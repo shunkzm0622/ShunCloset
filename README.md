@@ -37,11 +37,17 @@ Shun Closet v0.1.0
 - Có fallback khi AI không chạy được; dữ liệu vẫn lưu tại trình duyệt. Chưa kiểm thử runtime trên iOS và chưa có cloud sync.
 - [Tài liệu mô hình](https://huggingface.co/Xenova/clip-vit-base-patch32).
 
-## v0.3.0 — Cloud Sync (cần cấu hình)
+## v0.3.0 — Cloud Sync (OBSOLETE)
 - Hai tài khoản email OTP, tủ chung riêng tư, mã mời một lần, đồng bộ snapshot có kiểm tra revision.
 - Chưa có backend chạy thực tế; xem [hướng dẫn cấu hình](docs/CLOUD_SETUP.md) và [SQL schema](supabase/schema.sql).
 - Đồng bộ thủ công; không tự gộp các thay đổi xung đột. Vẫn lưu cục bộ và xuất JSON.
 
-## v0.3.1 — Kết nối mặc định
+## v0.3.1 — Kết nối mặc định (OBSOLETE)
 - Project URL và publishable key đã được cấu hình sẵn; người dùng chỉ cần đăng nhập. Publishable key là khóa phía client, không phải secret key.
 - Cần chạy SQL schema và tạo hai tài khoản xác thực trên Supabase trước khi sử dụng; chưa xác minh backend thực tế.
+
+## v0.4.0 — Đăng nhập như Shun Home
+- Nhánh [obsolete/supabase-cloud-v0.3.1](https://github.com/shunkzm0622/ShunCloset/tree/obsolete/supabase-cloud-v0.3.1) lưu nguyên luồng Supabase cũ, không phát triển tiếp.
+- `main` không còn sử dụng Supabase, mã mời hoặc tài khoản Anh/Bé riêng. Anh/Bé/Dùng chung vẫn là các nhãn sở hữu. Một tài khoản ChatGPT (đăng nhập bằng email) sử dụng cùng tủ trên nhiều thiết bị; tài khoản ChatGPT khác có tủ khác.
+- GitHub Pages tiếp tục là bản lưu cục bộ. Đăng nhập và đồng bộ cần triển khai thư mục `web` trên nền tảng có xác thực ChatGPT và D1 giống Shun Home. Chưa triển khai máy chủ thực tế.
+- Xem [hướng dẫn triển khai](web/README.md).
