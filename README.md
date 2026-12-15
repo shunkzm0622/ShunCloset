@@ -36,3 +36,8 @@ Shun Closet v0.1.0
 - Thêm item mới bằng khung cắt ảnh, mã cấp lúc lưu outfit; lưu tối đa ba vector tham chiếu đã xác nhận cho item.
 - Có fallback khi AI không chạy được; dữ liệu vẫn lưu tại trình duyệt. Chưa kiểm thử runtime trên iOS và chưa có cloud sync.
 - [Tài liệu mô hình](https://huggingface.co/Xenova/clip-vit-base-patch32).
+
+## v0.3.0 — Cloud Sync (cần cấu hình)
+- Hai tài khoản email OTP, tủ chung riêng tư, mã mời một lần, đồng bộ snapshot có kiểm tra revision.
+- Chưa có backend chạy thực tế; xem [hướng dẫn cấu hình](docs/CLOUD_SETUP.md) và [SQL schema](supabase/schema.sql).
+- Đồng bộ thủ công; không tự gộp các thay đổi xung đột. Vẫn lưu cục bộ và xuất JSON.
