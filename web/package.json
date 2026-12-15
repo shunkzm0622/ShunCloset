@@ -1,0 +1,21 @@
+{
+  "name": "shuncloset-web",
+  "private": true,
+  "version": "0.4.0",
+  "scripts": {
+    "prepare": "node prepare.cjs",
+    "build": "node prepare.cjs && next build"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "drizzle-orm": "^0.44.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}
