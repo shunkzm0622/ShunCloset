@@ -28,3 +28,11 @@ Gợi ý phiên bản đầu dựa trên quy tắc và lịch sử; nhận diệ
 - AI: nhận diện ảnh, gợi ý cá nhân hóa, phối đôi, thời tiết.
 - Cloud: đăng nhập, phân quyền, đồng bộ và sao lưu riêng tư.
 Shun Closet v0.1.0
+
+## v0.2.0 — Chụp outfit & nhận diện ảnh
+- Chụp ngay tại Home hoặc Phối đồ, chọn Anh/Bé/Cả hai; xác nhận gợi ý trước khi lưu nhật ký.
+- Chế độ nhanh so sánh màu; chế độ AI nâng cao dùng CLIP ViT-B/32 qua Transformers.js 3.8.1, chạy trong Web Worker bằng WASM. Tải mô hình lần đầu qua Internet; không cần API key. Không gửi ảnh lên dịch vụ suy luận.
+- AI so sánh vùng áo/quần cắt theo vị trí tương đối với ảnh item; điểm tương đồng không phải xác suất chính xác. Chưa có nhận diện phân vùng trang phục đầy đủ; kết quả mơ hồ cần chọn thủ công.
+- Thêm item mới bằng khung cắt ảnh, mã cấp lúc lưu outfit; lưu tối đa ba vector tham chiếu đã xác nhận cho item.
+- Có fallback khi AI không chạy được; dữ liệu vẫn lưu tại trình duyệt. Chưa kiểm thử runtime trên iOS và chưa có cloud sync.
+- [Tài liệu mô hình](https://huggingface.co/Xenova/clip-vit-base-patch32).
