@@ -51,3 +51,8 @@ Shun Closet v0.1.0
 - `main` không còn sử dụng Supabase, mã mời hoặc tài khoản Anh/Bé riêng. Anh/Bé/Dùng chung vẫn là các nhãn sở hữu. Một tài khoản ChatGPT (đăng nhập bằng email) sử dụng cùng tủ trên nhiều thiết bị; tài khoản ChatGPT khác có tủ khác.
 - GitHub Pages tiếp tục là bản lưu cục bộ. Đăng nhập và đồng bộ cần triển khai thư mục `web` trên nền tảng có xác thực ChatGPT và D1 giống Shun Home. Chưa triển khai máy chủ thực tế.
 - Xem [hướng dẫn triển khai](web/README.md).
+
+## v0.4.1 — Shared Closet & Personal Stylist
+- Separate authorized email accounts, one shared closet; private membership table and permission check on each request. This replaces the per-account closet design of v0.4.0. Deployment and actual account grants remain pending.
+- Outfit Today ranks available items by purpose, recency, favorite status and historical ratings, with explanation and rotation. No duplicate shared item in a couple recommendation.
+- Existing photo storage/compression unchanged. No live hosting or D1/R2 deployment performed.
