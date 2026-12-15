@@ -1,10 +1,11 @@
 {
   "name": "shuncloset-web",
   "private": true,
-  "version": "0.4.0",
+  "version": "1.0.0-rc.1",
   "scripts": {
     "prepare": "node prepare.cjs",
-    "build": "node prepare.cjs && next build"
+    "build": "node prepare.cjs && next build",
+    "test": "node ../tests/smoke.cjs"
   },
   "dependencies": {
     "next": "^15.5.0",
