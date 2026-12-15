@@ -27,3 +27,4 @@ Gợi ý phiên bản đầu dựa trên quy tắc và lịch sử; nhận diệ
 - Outfit Studio: phối thủ công, lưu outfit cá nhân/đôi, lịch sử mặc, thống kê.
 - AI: nhận diện ảnh, gợi ý cá nhân hóa, phối đôi, thời tiết.
 - Cloud: đăng nhập, phân quyền, đồng bộ và sao lưu riêng tư.
+Shun Closet v0.1.0
