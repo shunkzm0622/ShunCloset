@@ -76,3 +76,6 @@ Shun Closet v0.1.0
 Photos keep the existing compression and localStorage design, as agreed. Separate R2/IndexedDB storage is deferred. Hosted D1 still has a 1.8 MB snapshot limit; production hosting and private email grants are not deployed. Do not describe these as live features. Supabase invitation branch remains obsolete. No laundry management.
 
 Run `node tests/smoke.cjs` from repository root. See [release checklist](docs/RELEASE_CHECKLIST.md).
+
+### Shun Home sync standard
+LocalStorage + D1, automatic sync after edits / return / reconnect, manual sync and recoverable conflict resolution. Two authorized emails share one closet. Run `node tests/smoke.cjs` and `node tests/sync.cjs` (11 + 7 checks passed in simulation). Actual managed hosting and private access grants remain pending.
