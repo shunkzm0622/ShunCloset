@@ -79,3 +79,6 @@ Run `node tests/smoke.cjs` from repository root. See [release checklist](docs/RE
 
 ### Shun Home sync standard
 LocalStorage + D1, automatic sync after edits / return / reconnect, manual sync and recoverable conflict resolution. Two authorized emails share one closet. Run `node tests/smoke.cjs` and `node tests/sync.cjs` (11 + 7 checks passed in simulation). Actual managed hosting and private access grants remain pending.
+
+### Sync settings UI
+The Settings page now exposes the same device sync controls as Shun Home directly: enable, sync now, disable, conflict review and backup download. Static GitHub Pages shows the enable entry and a truthful unavailable notice; cloud sync requires the managed hosting deployment and private membership grants. Both static and hosted UI states were checked in simulation.
