@@ -56,3 +56,9 @@ Shun Closet v0.1.0
 - Separate authorized email accounts, one shared closet; private membership table and permission check on each request. This replaces the per-account closet design of v0.4.0. Deployment and actual account grants remain pending.
 - Outfit Today ranks available items by purpose, recency, favorite status and historical ratings, with explanation and rotation. No duplicate shared item in a couple recommendation.
 - Existing photo storage/compression unchanged. No live hosting or D1/R2 deployment performed.
+
+## v0.5.0 — Outfit Planner
+- Calendar for Anh, Bé or both. Plan from existing outfits, Outfit Today or manual selection; edit/delete unconfirmed plans.
+- Plans do not count as wear history until explicitly confirmed on/after the planned date. Repeated confirmation blocked.
+- Laundry removed from UI and recommendations. Existing laundry statuses normalized to in-use; inactive items remain inactive. Old backups gain an empty plans array.
+- Photo compression unchanged; shared hosting still pending. Logic smoke tests passed, real browser/device testing pending.
