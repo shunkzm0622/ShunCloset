@@ -4,18 +4,16 @@
 
 Tủ đồ thông minh dành cho Anh & Bé <3.
 
-## Mockup chuẩn giao diện
+## Mockup chuẩn giao diện — Oak & Liquid Glass (RC8)
 
-![Shun Closet — mockup đã duyệt](docs/mockup.png)
+![Shun Closet — Oak & Liquid Glass, mockup đã duyệt](docs/mockup-oak-glass.jpg)
 
-Ảnh chuẩn: mockup 11 màn hình + bảng quy ước thiết kế đã duyệt ngày 15/12/2026. File `docs/mockup.png` cần được tải lên nếu chưa có trong repository. Không thay thế bằng mockup khác nếu chưa được duyệt.
+Thiết kế được chốt ngày 18/12/2026, thay thế giao diện cũ. Xem [DESIGN.md](DESIGN.md) để triển khai thống nhất. Dữ liệu trang phục trong mockup là minh họa; ảnh thực của người dùng không được đưa lên GitHub.
 
-### Design system
-- iOS-style, nền kem #F7F5F0, nút xanh lá #3D6339, thẻ bo góc, tiêu đề serif, ảnh lớn.
-- Anh: dusty blue #638AB3; Bé <3: rose pink #D28BA6; dùng chung: sage green.
-- Điều hướng: Home / Tủ đồ / Phối đồ / Lịch sử / Thống kê; Cài đặt từ header.
-- Bộ lọc thành viên toàn hệ thống; lịch sử có Cả hai / Anh / Bé <3.
-- Mã bất biến: Anh-Ao-001, Be-Ao-001, Chung-Ao-001; tăng độc lập theo chủ sở hữu và nhóm; không tái sử dụng. Outfit Anh-Outfit-001, Be-Outfit-001, Couple-Outfit-001.
+- Bản đang chạy: [Shun Closet trên Cloudflare](https://shun-closet.ngoquytai.workers.dev/).
+- RC8: tủ đồ mặc định, nền trắng ngà, tông gỗ sồi, nút Liquid Glass, chi tiết ảnh lớn và phối đồ cá nhân/cặp đôi. Lịch sử, đồ cũ, lịch dự kiến, thống kê, AI, đồng bộ, cập nhật và sao lưu được giữ.
+- GitHub Pages là bản chạy cục bộ; chỉ bản Cloudflare sử dụng xác thực và cơ sở dữ liệu riêng tư. HTML dành cho Cloudflare nằm trong `cloudflare/hosted-index.html`; mã frontend dùng chung.
+- Mã bất biến: Anh-Ao-001, Be-Ao-001, Chung-Ao-001; bộ đếm độc lập theo chủ sở hữu và nhóm; không tái sử dụng.
 
 ## Bản 0.1
 Ứng dụng web không cần build. Mở index.html hoặc bật GitHub Pages: Settings → Pages → Deploy from a branch → main / (root).
@@ -82,3 +80,4 @@ LocalStorage + D1, automatic sync after edits / return / reconnect, manual sync 
 
 ### Sync settings UI
 The Settings page now exposes the same device sync controls as Shun Home directly: enable, sync now, disable, conflict review and backup download. Static GitHub Pages shows the enable entry and a truthful unavailable notice; cloud sync requires the managed hosting deployment and private membership grants. Both static and hosted UI states were checked in simulation.
+

@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
+const els=new Map;const doc={querySelector(sel){if(!els.has(sel))els.set(sel,{innerHTML:'',classList:{add(){},remove(){}},showModal(){this.open=true},close(){this.open=false}});return els.get(sel)}};
+const run=new Function('document','localStorage','structuredClone','crypto','window','confirm','alert',src.slice(0,src.lastIndexOf('$("#modal").addEventListener("cancel"'))+`
+ db=structuredClone(defaults);
+ db.items=[{id:"a",name:"Áo sơ mi",category:"Ao",owner:"Anh",code:"Anh-Ao-001",price:599000,tags:["Đi chơi"],status:"Sẵn sàng",color:"trắng",favorite:false},{id:"b",name:"Quần âu",category:"Quan",owner:"Anh",code:"Anh-Quan-001",price:300000,tags:["Đi chơi"],status:"Sẵn sàng",color:"be",favorite:false},{id:"c",name:"Áo len",category:"Ao",owner:"Be",code:"Be-Ao-001",price:300000,tags:[],status:"Sẵn sàng",color:"kem",favorite:false}];
+ const assert=(x,m)=>{if(!x)throw Error(m)};
+ render();assert($("#app").innerHTML.includes("wardrobe-top")&&$("#app").innerHTML.includes("capture-fab"),"closet landing");
+ assert($("#nav").innerHTML.includes("Cài đặt")&&$("#nav").innerHTML.includes("Phối đồ"),"nav");
+ assert(itemsHTML().includes("Áo sơ mi")&&itemsHTML().includes("Áo len"),"items");
+ owner="Anh";assert(!itemsHTML().includes("Áo len"),"owner");owner="all";
+ query="sơ mi";assert(itemsHTML().includes("Áo sơ mi")&&!itemsHTML().includes("Quần âu"),"search");query="";
+ detail("a");assert($("#modal").innerHTML.includes("599.000")&&$("#modal").innerHTML.includes("Thông tin và quản lý trang phục"),"detail");
+ mode="Anh";page="studio";generate();assert(recommendation.Anh.includes("a")&&recommendation.Anh.includes("b"),"recommendation");
+ assert(studio().includes("studio-canvas")&&studio().includes("Lưu bộ đồ"),"visual studio");
+ openStudioSave();assert($("#modal").innerHTML.includes('value="a" checked')&&!$("#modal").innerHTML.includes('name="worn" checked'),"preselected and no auto wear");
+ removeStudioPick("Anh","a");assert(!recommendation.Anh.includes("a"),"remove draft");
+ assert(settings().includes("Thống kê phong cách")&&settings().includes("Cập nhật ứng dụng"),"settings reachable");
+ assert(db.items.length===3&&db.outfits.length===0&&db.logs.length===0,"draft has no data writes");
+ return "PASS Oak & Glass: landing, navigation, owner/search, detail, outfit preview, preselection, draft removal, settings, no data mutation";
+ `);
+console.log(run(doc,{getItem:()=>null},structuredClone,{randomUUID:()=>Math.random().toString()}, {scrollTo(){}},()=>true,()=>{}));
