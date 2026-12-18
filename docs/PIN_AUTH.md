@@ -1,0 +1,7 @@
+# Optional PIN authentication (RC9)
+
+The existing Cloudflare Access email route remains the enrollment, recovery and administrative authentication route. Each verified user can set or disable their own six-digit PIN in Settings. No default PIN exists; never share PINs in chat or commit them.
+
+The dedicated `/pin/` route requires a server-side PIN session before exposing app assets or the account and sync APIs. The scoped route requires an approved Cloudflare Access configuration; do not globally disable Access. An unauthenticated request cannot reach protected data. Encrypted transport, independent HMAC pepper in Worker secrets, per-role random salts, atomic 8-attempt limit, 3-second retry interval, and 12-hour random revocable sessions. Six-digit PINs are weaker than long passwords and can be locked by intentional failed attempts; recovery via the original authorized email remains available. Registration/reset/disable and admin restore are email-only. No changes to the shared closet snapshot schema or media.
+
+Run `node cloudflare/pin-test.mjs` (Node 24+) to test the auth flow against an in-memory SQLite database. Apply `pin-schema.sql` only to the Closet database; set the secret `PIN_PEPPER` using an independent random 32-byte value. Never rotate this value without planning PIN reset. The deployed version must preserve all existing D1/R2/AI and Access bindings. Cloudflare Access path policy is managed outside GitHub.

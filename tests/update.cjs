@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const src=fs.readFileSync(process.argv[2]||'app.js','utf8')
 const ui={},$=k=>ui[k]??={style:{}}
-let release='1.0.0-rc.8',target
+let release='1.0.0-rc.9',target
 const location={href:'https://example.org/ShunCloset/',replace:u=>target=u}
 const fetch=async url=>({ok:true,json:async()=>({interfaceVersion:release}),text:async()=>url.pathname.endsWith('app.js')?'const closetVersion="'+release+'"':'Shun Closet'})
 const check=new Function('$','fetch','location',src.slice(src.indexOf('const closetVersion='),src.indexOf('function settings()'))+';return checkAppUpdate')($,fetch,location)
