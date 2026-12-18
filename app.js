@@ -81,7 +81,7 @@ function itemsHTML(){let arr=db.items.filter(i=>(page==="storage"?inGroup(i,stor
 function closet(){let live=db.items.filter(i=>!isStored(i));return '<div class="section-title"><div><h2>Tủ đồ</h2><small>'+live.length+' món</small></div><button class="storage-link" onclick="openStorage()">Đồ cũ ›</button></div>'+seg(["all","Anh","Be","Chung"],owner,"setOwner")+closetFilters()}
 function closetFilters(){const cats=[{code:"all",name:"Tất cả"},...db.categories.filter(c=>c.active||c.code===kind)];return '<div class="search-row"><div class="search-wrap">'+gi("search")+'<input type="search" aria-label="Tìm kiếm trong tủ đồ" placeholder="Tìm kiếm trong tủ đồ…" value="'+esc(query)+'" oninput="setQuery(this.value)"></div><button aria-expanded="'+filtersOpen+'" onclick="filtersOpen=!filtersOpen;render()">'+gi("filter")+' Bộ lọc'+(fav?' · 1':'')+'</button></div>'+(filtersOpen?'<div class="filter-panel"><select aria-label="Loại trang phục" onchange="setKind(this.value)">'+options(cats.map(c=>[c.code,c.name]),kind)+'</select><button class="'+(fav?'primary':'')+'" aria-pressed="'+fav+'" onclick="toggleFav()">'+gi("heart")+' Yêu thích</button></div>':'')+'<div class="category-strip" aria-label="Danh mục">'+cats.map(c=>'<button aria-pressed="'+(c.code===kind)+'" class="'+(c.code===kind?'active':'')+'" onclick="setKind(\''+esc(c.code)+'\')">'+esc(c.name)+'</button>').join("")+'</div><div class="grid" id="items">'+itemsHTML()+'</div>'}
 function favorite(id){const i=db.items.find(i=>i.id===id);if(i){let old=structuredClone(db);i.favorite=!i.favorite;if(!save("Cập nhật yêu thích "+i.code)){db=old;return}render()}}
-function show(html){const m=$("#modal");m.classList.remove("detail-modal");m.innerHTML=html;if(!m.open)m.showModal()}function closeModal(){if(captureBusy){captureToken++;stopVision();captureBusy=false}$("#modal").close();$("#modal").classList.remove("detail-modal")}
+function show(html){cancelRemoval();const m=$("#modal");m.classList.remove("detail-modal");m.innerHTML=html;if(!m.open)m.showModal()}function closeModal(){cancelRemoval();if(captureBusy){captureToken++;stopVision();captureBusy=false}$("#modal").close();$("#modal").classList.remove("detail-modal")}
 function head(t){return '<div class="row between"><h2>'+esc(t)+'</h2><button class="ghost" onclick="closeModal()">✕</button></div>'}
 function detail(id){
  const i=db.items.find(x=>x.id===id);if(!i)return;
@@ -90,13 +90,13 @@ function detail(id){
  $("#modal").classList.add("detail-modal");
 }
 function removeItem(id){let i=db.items.find(x=>x.id===id);if(db.logs.some(l=>l.items.includes(id))||db.outfits.some(l=>l.items.includes(id))||db.plans.some(p=>!p.recorded&&Object.values(p.selections).some(ids=>ids.includes(id)))){alert("Item đang được dùng trong outfit, lịch sử hoặc lịch dự kiến. Hãy chuyển sang Không sử dụng hoặc chỉnh lịch dự kiến.");return}if(confirm("Xóa "+i.code+"? Mã sẽ không được cấp lại.")){let old=structuredClone(db);db.items=db.items.filter(x=>x.id!==id);if(!save("Xóa "+i.code)){db=old;return}closeModal();render()}}
-let draftPhoto="";
-async function imageData(file){if(!file)return "";if(!file.type.startsWith("image/"))throw Error("Chọn file ảnh");let u=URL.createObjectURL(file);try{let im=new Image();im.src=u;await im.decode();let s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));let ctx=c.getContext("2d");ctx.fillStyle="#f7f5f0";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.72)}finally{URL.revokeObjectURL(u)}}
-async function previewFile(el){try{draftPhoto=await imageData(el.files[0]);if($(".itemAI"))$(".itemAI").textContent="";if($("#itemForm"))showItemCrop(draftPhoto);else $("#preview").innerHTML=photo({photo:draftPhoto})}catch(e){alert("Không đọc được ảnh. Hãy thử JPEG hoặc PNG.")}}
+let draftPhoto="",draftOriginalPhoto="",captureOriginalPhoto="";
+async function imageData(file){if(!file)return "";if(!file.type.startsWith("image/"))throw Error("Chọn file ảnh");let u=URL.createObjectURL(file);try{let im=new Image();im.src=u;await im.decode();let s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));let ctx=c.getContext("2d");ctx.drawImage(im,0,0,c.width,c.height);return file.type==="image/png"||file.type==="image/webp"?c.toDataURL("image/webp",.87):c.toDataURL("image/jpeg",.78)}finally{URL.revokeObjectURL(u)}}
+async function previewFile(el){if(!el.files[0])return;const f=el.form,file=el.files[0];cancelRemoval();try{const src=await imageData(file);if(!el.isConnected||!f.isConnected||el.files[0]!==file)return;draftPhoto=src;draftOriginalPhoto="";if($(".itemAI"))$(".itemAI").textContent="";if($("#itemForm")){showItemCrop(draftPhoto);refreshBackground(f)}else $("#preview").innerHTML=photo({photo:draftPhoto})}catch(e){alert("Không đọc được ảnh. Hãy thử JPEG hoặc PNG.")}}
 function options(values,selected){return values.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?"selected":"")+'>'+esc(t)+'</option>').join("")}
-function editItem(id){let i=db.items.find(x=>x.id===id)||{owner:owner==="all"?"Anh":owner,category:db.categories.find(c=>c.active)?.code||"Ao",name:"",brand:"",price:"",bought:"",color:"",status:"Sẵn sàng",tags:[],note:"",photo:""};draftPhoto=i.photo;show(head(id?"Chỉnh sửa item":"Thêm item mới")+'<form id="itemForm" onsubmit="storeItem(event,\''+(id||"")+'\')"><div id="preview">'+(i.photo?photo(i):'<div class="photoUpload">📷<br>Chụp ảnh / Tải ảnh lên</div>')+'</div><input aria-label="Tải ảnh item" type="file" accept="image/*" onchange="previewFile(this)"><div class="card stack"><button type="button" onclick="identifyItem(this)">✧ Nhận diện món đồ bằng AI</button><small>Khi bấm, ảnh và danh mục sẽ được gửi tới Cloudflare Workers AI. Bạn chọn có áp dụng hay không.</small><div class="itemAI stack" role="status"></div></div><label>Chủ sở hữu *</label><select name="owner" onchange="previewCode()">'+options(["Anh","Be","Chung"].map(x=>[x,names[x]]),i.owner)+'</select><label>Loại trang phục *</label><select name="category" onchange="previewCode()">'+options(db.categories.filter(c=>c.active||c.code===i.category).map(c=>[c.code,c.name]),i.category)+'</select><div class="hero" style="margin-top:12px"><small>Mã định danh tự động</small><h2 id="codePreview">'+esc(i.code||"")+'</h2></div>'+[["name","Tên item *",i.name,"text"],["brand","Thương hiệu",i.brand,"text"],["price","Giá mua (đ)",i.price,"number"],["bought","Ngày mua",i.bought,"date"],["color","Màu sắc",i.color,"text"]].map(([n,t,v,ty])=>'<label>'+t+'</label><input name="'+n+'" type="'+ty+'" value="'+esc(v)+'" '+(n==="name"?"required maxlength=100":n==="price"?"min=0 step=1":"")+'>').join("")+'<label>Tình trạng</label><select name="status">'+options([["Sẵn sàng","Đang dùng"],["Dự định cất","Dự định cất"],["Đã cất","Đã cất"],["Không sử dụng","Không sử dụng"]],i.status||"Sẵn sàng")+'</select><label>Phân loại</label><div class="row wrap">'+db.tags.filter(t=>t.active||i.tags.includes(t.name)).map(t=>'<label class="tag"><input type="checkbox" name="tags" value="'+esc(t.name)+'" '+(i.tags.includes(t.name)?"checked":"")+'> '+esc(t.name)+'</label>').join("")+'</div><label>Ghi chú</label><textarea name="note">'+esc(i.note)+'</textarea><div class="row" style="margin-top:15px"><button type="button" onclick="closeModal()">Hủy</button><button class="primary full">Lưu item</button></div></form>');if(!id)previewCode();if(i.photo)showItemCrop(i.photo)}
+function editItem(id){let i=db.items.find(x=>x.id===id)||{owner:owner==="all"?"Anh":owner,category:db.categories.find(c=>c.active)?.code||"Ao",name:"",brand:"",price:"",bought:"",color:"",status:"Sẵn sàng",tags:[],note:"",photo:""};cancelRemoval();draftPhoto=i.photo;draftOriginalPhoto=i.originalPhoto||"";show(head(id?"Chỉnh sửa item":"Thêm item mới")+'<form id="itemForm" onsubmit="storeItem(event,\''+(id||"")+'\')"><div id="preview">'+(i.photo?photo(i):'<div class="photoUpload">📷<br>Chụp ảnh / Tải ảnh lên</div>')+'</div><input aria-label="Tải ảnh item" type="file" accept="image/*" onchange="previewFile(this)">'+backgroundControls()+'<div class="card stack"><button type="button" onclick="identifyItem(this)">✧ Nhận diện món đồ bằng AI</button><small>Khi bấm, ảnh và danh mục sẽ được gửi tới Cloudflare Workers AI. Bạn chọn có áp dụng hay không.</small><div class="itemAI stack" role="status"></div></div><label>Chủ sở hữu *</label><select name="owner" onchange="previewCode()">'+options(["Anh","Be","Chung"].map(x=>[x,names[x]]),i.owner)+'</select><label>Loại trang phục *</label><select name="category" onchange="previewCode()">'+options(db.categories.filter(c=>c.active||c.code===i.category).map(c=>[c.code,c.name]),i.category)+'</select><div class="hero" style="margin-top:12px"><small>Mã định danh tự động</small><h2 id="codePreview">'+esc(i.code||"")+'</h2></div>'+[["name","Tên item *",i.name,"text"],["brand","Thương hiệu",i.brand,"text"],["price","Giá mua (đ)",i.price,"number"],["bought","Ngày mua",i.bought,"date"],["color","Màu sắc",i.color,"text"]].map(([n,t,v,ty])=>'<label>'+t+'</label><input name="'+n+'" type="'+ty+'" value="'+esc(v)+'" '+(n==="name"?"required maxlength=100":n==="price"?"min=0 step=1":"")+'>').join("")+'<label>Tình trạng</label><select name="status">'+options([["Sẵn sàng","Đang dùng"],["Dự định cất","Dự định cất"],["Đã cất","Đã cất"],["Không sử dụng","Không sử dụng"]],i.status||"Sẵn sàng")+'</select><label>Phân loại</label><div class="row wrap">'+db.tags.filter(t=>t.active||i.tags.includes(t.name)).map(t=>'<label class="tag"><input type="checkbox" name="tags" value="'+esc(t.name)+'" '+(i.tags.includes(t.name)?"checked":"")+'> '+esc(t.name)+'</label>').join("")+'</div><label>Ghi chú</label><textarea name="note">'+esc(i.note)+'</textarea><div class="row" style="margin-top:15px"><button type="button" onclick="closeModal()">Hủy</button><button class="primary full">Lưu item</button></div></form>');if(!id)previewCode();if(i.photo){if(draftOriginalPhoto)showCutout($("#itemForm"));else showItemCrop(i.photo)}refreshBackground($("#itemForm"))}
 function previewCode(){let f=$("#itemForm");if(!f||f.getAttribute("onsubmit").includes("event,'")&&f.getAttribute("onsubmit")!=="storeItem(event,'')")return;let p=f.owner.value+"-"+f.category.value;$("#codePreview").textContent=p+"-"+String((db.counters[p]||0)+1).padStart(3,"0")}
-function storeItem(e,id){e.preventDefault();let f=new FormData(e.target),i=db.items.find(x=>x.id===id),old=structuredClone(db),v=Object.fromEntries(f);v.tags=f.getAll("tags");v.price=Number(v.price||0);v.photo=draftPhoto;v.name=v.name.trim();if(!v.name)return;let before=i?stateName(i):"";if(i){if(!changeState(i,v.status))return;if(i.photo!==v.photo)delete i.visionRefs;Object.assign(i,v)}else{if(["Đã cất","Dự định cất"].includes(v.status))v.storageDate=today();i={...v,id:uid(),code:nextCode(v.owner+"-"+v.category),favorite:false,created:today()};db.items.push(i)}if(!save((id?"Chỉnh sửa ":"Thêm ")+i.code+(before!==stateName(i)?" · "+stateName(i):""))){db=old;return}recommendation=null;closeModal();if(isStored(i)||page==="storage"&&usable(i)){storageTab=isStored(i)?"stored":pending(i)?"pending":"active";owner="all";kind="all";fav=false;query="";go("storage")}else go("closet")}
+function storeItem(e,id){e.preventDefault();if(e.target.dataset.bgBusy==="1")return;let f=new FormData(e.target),i=db.items.find(x=>x.id===id),old=structuredClone(db),v=Object.fromEntries(f);v.tags=f.getAll("tags");v.price=Number(v.price||0);v.photo=draftPhoto;v.originalPhoto=draftOriginalPhoto;v.name=v.name.trim();if(!v.name)return;let before=i?stateName(i):"";if(i){if(!changeState(i,v.status))return;if(i.photo!==v.photo)delete i.visionRefs;Object.assign(i,v)}else{if(["Đã cất","Dự định cất"].includes(v.status))v.storageDate=today();i={...v,id:uid(),code:nextCode(v.owner+"-"+v.category),favorite:false,created:today()};db.items.push(i)}if(!save((id?"Chỉnh sửa ":"Thêm ")+i.code+(before!==stateName(i)?" · "+stateName(i):""))){db=old;return}recommendation=null;closeModal();if(isStored(i)||page==="storage"&&usable(i)){storageTab=isStored(i)?"stored":pending(i)?"pending":"active";owner="all";kind="all";fav=false;query="";go("storage")}else go("closet")}
 function available(o){return db.items.filter(i=>(i.owner===o||i.owner==="Chung")&&usable(i))}
 let stylistReasons={},stylistPrevious={};
 
@@ -153,7 +153,7 @@ function changeMonth(n){month=new Date(month.getFullYear(),month.getMonth()+n,1)
 function history(){let y=month.getFullYear(),m=month.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),logs=db.logs.filter(l=>historyOwner==="all"||l.owner===historyOwner);return '<div class="row between"><h2>Lịch sử mặc đồ</h2><button onclick="go(\'planner\')">Lịch dự kiến</button></div>'+seg(["all","Anh","Be"],historyOwner,"setHistory")+'<div class="card stack"><div class="row between"><button onclick="changeMonth(-1)">‹</button><b>Tháng '+(m+1)+', '+y+'</b><button onclick="changeMonth(1)">›</button></div><div class="calendar">'+["T2","T3","T4","T5","T6","T7","CN"].map(x=>'<small>'+x+'</small>').join("")+'<span></span>'.repeat(offset)+Array.from({length:days},(_,k)=>{let d=localDate(new Date(y,m,k+1)),owners=[...new Set(logs.filter(l=>l.date===d).map(l=>l.owner))];return '<button class="'+(d===day?"active":"")+'" onclick="chooseDay(\''+d+'\')">'+(k+1)+'<div class="dots">'+owners.map(o=>'<i class="dot '+o+'"></i>').join("")+'</div></button>'}).join("")+'</div><div class="row">'+own("Anh")+own("Be")+'</div></div><h3>Nhật ký ngày '+esc(day.split("-").reverse().join("/"))+'</h3>'+(logs.some(l=>l.date===day)?logs.filter(l=>l.date===day).map(o=>outfitRow(o)).join(""):empty("Chưa có nhật ký","Chọn ngày khác hoặc ghi nhận outfit mới."))}
 function stats(){return advancedStats()}
 function storageSummary(){let bytes=new Blob([JSON.stringify(db)]).size;return '<div class="card stack"><h3>Dung lượng dữ liệu</h3><small>'+(bytes/1024/1024).toFixed(2)+' MiB · bao gồm ảnh, lịch sử và dữ liệu AI</small>'+(bytes>1500000?'<small>Cần sao lưu. Bản cloud dự kiến giới hạn 1.8 MB mỗi snapshot.</small>':"")+'</div>'}
-const closetVersion="1.0.0-rc.9"
+const closetVersion="1.0.0-rc.10"
 function updatePanel(){
  show(head("Cập nhật ứng dụng")+'<div class="stack"><p>Phiên bản hiện tại <b>'+closetVersion+'</b></p><small id="updateNote" aria-live="polite"></small><button class="primary full" style="display:none" id="updateApply">Tải giao diện mới</button><button id="updateCheck" onclick="checkAppUpdate()">Kiểm tra cập nhật</button><small>Ảnh và dữ liệu đã lưu trên thiết bị được giữ nguyên.</small></div>')
  checkAppUpdate()
@@ -232,7 +232,7 @@ function cropImage(src,box){return new Promise((resolve,reject)=>{let i=new Imag
 function cosine(a,b){return a.length===b.length?a.reduce((n,v,j)=>n+v*b[j],0):0}
 function cancelCaptureAnalysis(){captureToken++;stopVision();captureBusy=false;captureEngine="color";captureMessage="Đã dừng. Có thể chọn item thủ công.";captureResult()}
 async function captureAI(){if(captureBusy||!capturePhoto)return;if(capturePending.length){alert("Hãy lưu outfit hoặc bỏ các item mới trước khi phân tích lại.");return}let token=++captureToken,prev=structuredClone(captureChoices);captureBusy=true;captureEngine="ai";captureScores={};captureRefs={};captureMessage="";captureResult();let picks={Anh:[],Be:[]},used=new Set();try{for(let p of captureOwner==="Couple"?["Anh","Be"]:[captureOwner]){captureRefs[p]={};for(let cats of [["Ao","Khoac"],["Quan","Vay"]]){let candidates=available(p).filter(i=>cats.includes(i.category)&&i.photo&&!used.has(i.id));if(!candidates.length)continue;let crop=await cropImage(capturePhoto,cropBox(p,cats[0])),v=await visionVector(crop);if(token!==captureToken)return;cats.forEach(c=>captureRefs[p][c]=v);let ranked=[];for(let i of candidates){if(token!==captureToken)return;let ref=await visionVector(i.photo),score=Math.max(cosine(v,ref),...(i.visionRefs||[]).filter(a=>Array.isArray(a)&&a.length===512).map(a=>cosine(v,a)));score=Math.max(0,Math.min(1,score));captureScores[i.id]=score;ranked.push({id:i.id,score});let el=$("#visionProgress");if(el)el.textContent="Đang đối chiếu "+i.code+"…"}ranked.sort((a,b)=>b.score-a.score);if(ranked[0]?.score>=.72&&(!ranked[1]||ranked[0].score-ranked[1].score>=.025)){picks[p].push(ranked[0].id);used.add(ranked[0].id)}}}if(token!==captureToken)return;captureChoices=picks;captureInfer();captureMessage="Đã phân tích. Các kết quả gần giống nhau không được chọn tự động; hãy xác nhận."; }catch(e){if(token!==captureToken)return;captureChoices=prev;captureEngine="color";captureRefs={};captureScores={};captureMessage="Không tải hoặc chạy được mô hình AI trên thiết bị này. Giữ gợi ý trước đó."; }finally{if(token===captureToken){captureBusy=false;captureResult()}}}
-function captureNewForm(p){captureNewOwner=p;captureCropPhoto="";show(head("Thêm item từ ảnh outfit")+'<form id="captureNew" onsubmit="captureNewSave(event)"><p class="muted">Chọn loại trước, sau đó căn trang phục vào khung. Item chỉ được cấp mã khi lưu outfit.</p><label>Loại trang phục</label><select name="category" onchange="presetCrop()">'+options(db.categories.filter(c=>c.active).map(c=>[c.code,c.name]),"Ao")+'</select><div id="cropPreview"></div><div class="card stack"><button type="button" onclick="identifyItem(this)">✧ Nhận diện món đồ bằng AI</button><small>Khi bấm, vùng ảnh đã chọn và danh mục sẽ được gửi tới Cloudflare Workers AI. Bạn chọn có áp dụng hay không.</small><div class="itemAI stack" role="status"></div></div><label>Tên item *</label><input name="name" required maxlength="100"><label>Màu sắc</label><input name="color"><label>Phân loại</label><div class="row wrap">'+db.tags.filter(t=>t.active).map(t=>'<label class="tag"><input type="checkbox" name="tags" value="'+esc(t.name)+'" '+(captureTags.includes(t.name)?"checked":"")+'> '+esc(t.name)+'</label>').join("")+'</div><div class="row"><button type="button" onclick="captureView()">Hủy</button><button class="primary full">Thêm vào outfit</button></div></form>');presetCrop()}
+function captureNewForm(p){cancelRemoval();captureNewOwner=p;captureCropPhoto="";captureOriginalPhoto="";show(head("Thêm item từ ảnh outfit")+'<form id="captureNew" onsubmit="captureNewSave(event)"><p class="muted">Chọn loại trước, sau đó căn trang phục vào khung. Item chỉ được cấp mã khi lưu outfit.</p><label>Loại trang phục</label><select name="category" onchange="presetCrop()">'+options(db.categories.filter(c=>c.active).map(c=>[c.code,c.name]),"Ao")+'</select><div id="cropPreview"></div>'+backgroundControls()+'<div class="card stack"><button type="button" onclick="identifyItem(this)">✧ Nhận diện món đồ bằng AI</button><small>Khi bấm, vùng ảnh đã chọn và danh mục sẽ được gửi tới Cloudflare Workers AI. Bạn chọn có áp dụng hay không.</small><div class="itemAI stack" role="status"></div></div><label>Tên item *</label><input name="name" required maxlength="100"><label>Màu sắc</label><input name="color"><label>Phân loại</label><div class="row wrap">'+db.tags.filter(t=>t.active).map(t=>'<label class="tag"><input type="checkbox" name="tags" value="'+esc(t.name)+'" '+(captureTags.includes(t.name)?"checked":"")+'> '+esc(t.name)+'</label>').join("")+'</div><div class="row"><button type="button" onclick="captureView()">Hủy</button><button class="primary full">Thêm vào outfit</button></div></form>');presetCrop()}
 function gestureCrop(host,src,initial,onChange){
  const img=new Image(),clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
  let w,h,x,y,z,min,base,dirty=false
@@ -246,11 +246,11 @@ function gestureCrop(host,src,initial,onChange){
   const out=document.createElement('canvas'),scale=Math.min(1,640/Math.max(w,h))
   out.width=Math.max(1,Math.round(w*scale));out.height=Math.max(1,Math.round(h*scale))
   out.getContext('2d').drawImage(c,0,0,out.width,out.height)
-  onChange(out.toDataURL('image/jpeg',.87))
+  onChange(out.toDataURL(/^data:image\/(png|webp);/.test(src)?'image/webp':'image/jpeg',.87))
  }
  function paint(){
   x=clamp(x,w/2/z,img.width-w/2/z);y=clamp(y,h/2/z,img.height-h/2/z)
-  g.drawImage(img,x-w/2/z,y-h/2/z,w/z,h/z,0,0,w,h)
+  g.clearRect(0,0,w,h);g.drawImage(img,x-w/2/z,y-h/2/z,w/z,h/z,0,0,w,h)
   q('output').value=(z/min).toFixed(1)+'×';dirty=true
  }
  function reset(){
@@ -284,15 +284,128 @@ function gestureCrop(host,src,initial,onChange){
 }
 function presetCrop(){
  const f=$("#captureNew");if(!f)return
- captureCropPhoto=""
- f.querySelector('.itemAI').textContent=''
- gestureCrop($("#cropPreview"),capturePhoto,cropBox(captureNewOwner,f.elements.category.value),src=>{captureCropPhoto=src;f.querySelector('.itemAI').textContent=''})
+ cancelRemoval();captureCropPhoto="";captureOriginalPhoto=""
+ refreshBackground(f);f.querySelector('.itemAI').textContent=''
+ gestureCrop($("#cropPreview"),capturePhoto,cropBox(captureNewOwner,f.elements.category.value),src=>{cancelRemoval();captureCropPhoto=src;captureOriginalPhoto="";f.querySelector('.itemAI').textContent='';refreshBackground(f)})
 }
 function showItemCrop(src){
  const box=$("#preview");if(!box||!src)return
- gestureCrop(box,src,null,v=>{draftPhoto=v;const info=$(".itemAI");if(info)info.textContent=""})
+ gestureCrop(box,src,null,v=>{cancelRemoval();draftPhoto=v;draftOriginalPhoto="";const info=$(".itemAI");if(info)info.textContent="";refreshBackground($("#itemForm"))})
 }
-function captureNewSave(e){e.preventDefault();if(!captureCropPhoto){alert("Chưa có ảnh cắt.");return}let f=new FormData(e.target),name=f.get("name").trim();if(!name)return;let i={id:uid(),owner:captureNewOwner,category:f.get("category"),name,color:f.get("color"),brand:"",price:0,bought:"",status:"Sẵn sàng",tags:f.getAll("tags"),note:"Tạo từ ảnh outfit",photo:captureCropPhoto,favorite:false,created:today()};capturePending.push(i);captureChoices[i.owner].push(i.id);captureInfer();captureView()}
+// Clothing cutouts are real alpha images, not a solid replacement background.
+let removalJob=null;
+function backgroundControls(){return '<section class="bg-tools"><div class="row wrap"><button type="button" class="primary" data-bg-remove onclick="removeItemBackground(this)">✧ Xóa nền AI</button><button type="button" data-bg-simple onclick="removeItemBackground(this,true)">Nền trơn</button><button type="button" data-bg-original onclick="restoreItemBackground(this)" hidden>Ảnh gốc</button><button type="button" data-bg-cancel onclick="cancelRemoval()" hidden>Dừng</button></div><small class="bg-note" aria-live="polite">Chọn ảnh để tạo vật thể nền trong suốt.</small></section>'}
+function bgSource(f){return f.id==="captureNew"?captureCropPhoto:draftPhoto}
+function bgOriginal(f){return f.id==="captureNew"?captureOriginalPhoto:draftOriginalPhoto}
+function refreshBackground(f,msg){
+ if(!f)return;
+ const panel=f.querySelector(".bg-tools");if(!panel)return;
+ const busy=f.dataset.bgBusy==="1",has=!!bgSource(f),cut=!!bgOriginal(f);
+ panel.querySelector("[data-bg-remove]").disabled=busy||!has||cut;
+ panel.querySelector("[data-bg-simple]").disabled=busy||!has||cut;
+ panel.querySelector("[data-bg-original]").hidden=!cut||busy;
+ panel.querySelector("[data-bg-cancel]").hidden=!busy;
+ for(const b of f.querySelectorAll("button:not([type]),button[type=submit]"))b.disabled=busy;
+ if(msg!==undefined)panel.querySelector(".bg-note").textContent=msg;
+ else if(!busy)panel.querySelector(".bg-note").textContent=cut?"Đã tách nền · Có thể khôi phục ảnh gốc.":has?"AI xử lý trên máy. Lần đầu cần tải mô hình (~45 MB).":"Chọn ảnh để tạo vật thể nền trong suốt.";
+}
+function showCutout(f){
+ const box=f.querySelector(f.id==="captureNew"?"#cropPreview":"#preview");
+ if(!box)return;
+ box.innerHTML='<div class="cutout-preview">'+photo({photo:bgSource(f)})+'</div>';
+}
+function restoreItemBackground(btn){
+ const f=btn.form,src=bgOriginal(f);if(!src)return;
+ cancelRemoval();
+ if(f.id==="captureNew"){captureCropPhoto=src;captureOriginalPhoto="";f.querySelector("#cropPreview").innerHTML='<div class="cutout-preview">'+photo({photo:src})+'</div><small>Đã khôi phục ảnh trước khi tách nền. Chọn lại loại hoặc căn vùng nếu cần.</small>'}
+ else{draftPhoto=src;draftOriginalPhoto="";showItemCrop(src)}
+ f.querySelector(".itemAI").textContent="";
+ refreshBackground(f);
+}
+function cancelRemoval(msg){
+ const j=removalJob;if(!j)return;removalJob=null;
+ j.worker?.terminate();clearTimeout(j.timer);j.form.dataset.bgBusy="0";
+ if(j.form.isConnected)refreshBackground(j.form,msg||"Đã dừng. Ảnh vẫn giữ nguyên.");
+}
+function completeRemovalJob(j,msg){
+ if(removalJob!==j)return;
+ removalJob=null;j.worker?.terminate();clearTimeout(j.timer);
+ j.form.dataset.bgBusy="0";if(j.form.isConnected)refreshBackground(j.form,msg);
+}
+// Optional lightweight fallback: remove a uniform edge-connected backdrop only.
+function uniformBackdrop(rgba,w,h){
+ const n=w*h,points=[0,w-1,n-w,n-1,Math.floor(w/2),n-w+Math.floor(w/2),Math.floor(h/2)*w,Math.floor(h/2)*w+w-1];
+ const dist=(p,q)=>Math.hypot(rgba[p*4]-rgba[q*4],rgba[p*4+1]-rgba[q*4+1],rgba[p*4+2]-rgba[q*4+2]);
+ let ref=points.reduce((a,b)=>points.filter(q=>dist(q,b)<40).length>points.filter(q=>dist(q,a)<40).length?b:a,points[0]);
+ if(points.filter(q=>dist(q,ref)<40).length<5)throw Error("Nền không đủ đồng nhất; hãy dùng xóa nền AI.");
+ const alpha=new Uint8Array(n).fill(255),seen=new Uint8Array(n),queue=new Int32Array(n);let tail=0;
+ const add=p=>{if(p<0||p>=n||seen[p])return;seen[p]=1;if(rgba[p*4+3]<15||dist(p,ref)<42){alpha[p]=0;queue[tail++]=p}};
+ for(let x=0;x<w;x++){add(x);add(n-w+x)}
+ for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}
+ for(let i=0;i<tail;i++){let p=queue[i];if(p%w)add(p-1);if(p%w<w-1)add(p+1);add(p-w);add(p+w)}
+ return alpha;
+}
+function maskBounds(alpha,w,h){
+ let minX=w,minY=h,maxX=-1,maxY=-1,foreground=0,removed=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=alpha[y*w+x];if(a>35){foreground++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}if(a<20)removed++}
+ if(foreground<w*h*.015||removed<w*h*.015)throw Error("Chưa tách được vật thể rõ ràng. Hãy thử ảnh khác có nền tương phản.");
+ let pad=Math.max(3,Math.round(Math.max(maxX-minX,maxY-minY)*.045));
+ return [Math.max(0,minX-pad),Math.max(0,minY-pad),Math.min(w-1,maxX+pad),Math.min(h-1,maxY+pad)];
+}
+async function sourceCanvas(src){
+ const im=new Image();im.src=src;await im.decode();
+ const c=document.createElement("canvas");c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;
+ const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);
+ return {c,g,image:g.getImageData(0,0,c.width,c.height)};
+}
+async function applyBackgroundMask(src,mask,width,height){
+ const {c,g,image}=await sourceCanvas(src);
+ if(c.width!==width||c.height!==height||mask.length!==width*height)throw Error("Kích thước mặt nạ không hợp lệ.");
+ const alpha=new Uint8Array(mask.length);
+ for(let i=0;i<mask.length;i++){let j=i*4+3;alpha[i]=image.data[j]=Math.round(image.data[j]*(mask[i]<=10?0:mask[i]>=248?255:mask[i])/255)}
+ const [x,y,x2,y2]=maskBounds(alpha,width,height),w=x2-x+1,h=y2-y+1;
+ g.putImageData(image,0,0);
+ const out=document.createElement("canvas");out.width=w;out.height=h;out.getContext("2d").drawImage(c,x,y,w,h,0,0,w,h);
+ // WebP retains real transparency and uses less local storage. Safari can return PNG.
+ let result=out.toDataURL("image/webp",.89);
+ if(!/^data:image\/(png|webp);base64,/.test(result))result=out.toDataURL("image/png");
+ return result;
+}
+async function removeItemBackground(btn,simple=false){
+ const f=btn.form,src=bgSource(f);
+ if(!src||bgOriginal(f)||removalJob)return;
+ const job={form:f,src,worker:null,timer:null};removalJob=job;
+ f.dataset.bgBusy="1";refreshBackground(f,simple?"Đang xử lý nền trơn…":"Đang tải AI tách nền…");
+ const current=()=>removalJob===job&&f.isConnected&&bgSource(f)===src&&$("#modal").open;
+ const fail=msg=>completeRemovalJob(job,msg||"AI chưa chạy được trên thiết bị. Thử Nền trơn hoặc chọn ảnh khác.");
+ const finish=async(mask,w,h)=>{
+  try{
+   const result=await applyBackgroundMask(src,mask,w,h);
+   if(!current()){completeRemovalJob(job);return}
+   if(f.id==="captureNew"){captureOriginalPhoto=src;captureCropPhoto=result}else{draftOriginalPhoto=src;draftPhoto=result}
+   f.querySelector(".itemAI").textContent="";
+   showCutout(f);completeRemovalJob(job,"Đã tách nền · Kiểm tra vật thể trước khi lưu.");
+  }catch(e){fail(e.message)}
+ };
+ if(simple){
+  try{const {c,image}=await sourceCanvas(src);if(current())await finish(uniformBackdrop(image.data,c.width,c.height),c.width,c.height);else completeRemovalJob(job)}catch(e){fail(e.message)}return
+ }
+ try{
+  job.worker=new Worker("./removal-worker.js?v=10",{type:"module"});
+  job.worker.onerror=()=>fail("Không tải được AI. Kiểm tra mạng hoặc thử Nền trơn.");
+  job.worker.onmessage=({data:m})=>{
+   if(!current()){completeRemovalJob(job);return}
+   if(m.type==="progress"){const pct=Number.isFinite(m.percent)?Math.round(m.percent)+"%":"";refreshBackground(f,"Đang tải mô hình "+pct+"…")}
+   else if(m.type==="processing")refreshBackground(f,"AI đang tách trang phục…");
+   else if(m.type==="result")finish(m.alpha,m.width,m.height);
+   else if(m.type==="error")fail("AI chưa chạy được trên thiết bị. Thử Nền trơn hoặc chọn ảnh khác.")
+  };
+  job.timer=setTimeout(()=>fail("AI xử lý quá lâu. Thử lại hoặc dùng Nền trơn."),180000);
+  job.worker.postMessage({src});
+ }catch{fail("Trình duyệt chưa hỗ trợ AI tách nền. Thử Nền trơn.")}
+}
+
+function captureNewSave(e){e.preventDefault();if(e.target.dataset.bgBusy==="1")return;if(!captureCropPhoto){alert("Chưa có ảnh cắt.");return}let f=new FormData(e.target),name=f.get("name").trim();if(!name)return;let i={id:uid(),owner:captureNewOwner,category:f.get("category"),name,color:f.get("color"),brand:"",price:0,bought:"",status:"Sẵn sàng",tags:f.getAll("tags"),note:"Tạo từ ảnh outfit",photo:captureCropPhoto,originalPhoto:captureOriginalPhoto,favorite:false,created:today()};capturePending.push(i);captureChoices[i.owner].push(i.id);captureInfer();captureView()}
 
 
 function normalizeCloset(x){if(x.plans===undefined)x.plans=[];if(!validPlans(x.plans))throw Error("Lịch dự kiến không hợp lệ");for(let i of x.items)if(i.status==="Đang giặt")i.status="Sẵn sàng";return x}
@@ -373,7 +486,7 @@ async function aiStylist(btn){
  }catch(err){box.textContent=err.name==='Error'?err.message:'Chưa kết nối được AI. Bạn có thể dùng Gợi ý outfit bên dưới.'}
  finally{btn.disabled=false}
 }
-$("#modal").addEventListener("cancel",()=>{if(captureBusy){captureToken++;stopVision();captureBusy=false}});if(typeof startCloset==="function")startCloset();else render();if("serviceWorker" in navigator&&location.protocol==="https:"&&!(typeof HOSTED!=="undefined"&&HOSTED))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+$("#modal").addEventListener("cancel",()=>{cancelRemoval();if(captureBusy){captureToken++;stopVision();captureBusy=false}});if(typeof startCloset==="function")startCloset();else render();if("serviceWorker" in navigator&&location.protocol==="https:"&&!(typeof HOSTED!=="undefined"&&HOSTED))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 
 
 async function pinSettings(){
@@ -392,3 +505,4 @@ async function disableClosetPIN(){
  if(!confirm("Tắt PIN và đăng xuất các thiết bị đang dùng mã PIN của tài khoản này?"))return;
  try{const r=await fetch("/api/pin/disable",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Shun":"sync"},body:"{}"});if(!r.ok)throw Error("disable");pinSettings()}catch{alert("Không tắt được mã. Hãy thử lại.")}
 }
+

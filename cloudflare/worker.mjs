@@ -36,21 +36,23 @@ async function photos(e,d,save){
  if(e.APP!=='closet')return
  const seen=new Map()
  for(const i of [...d.items,...d.outfits,...d.logs,...(d.plans||[])]){
-  if(!i.photo)continue
-  if(seen.has(i.photo)){i.photo=seen.get(i.photo);continue}
-  const old=i.photo
+  for(const field of ['photo','originalPhoto']){
+  if(!i[field])continue
+  if(seen.has(i[field])){i[field]=seen.get(i[field]);continue}
+  const old=i[field]
   if(save){
    if(!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/]+=*$/.test(old))throw Error('image')
    const key='photos/'+await hash(encoder.encode(old))
    await e.MEDIA.put(key,old,{onlyIf:{etagDoesNotMatch:'*'}})
-   i.photo=key
+   i[field]=key
   }else{
    if(!/^photos\/[a-f0-9]{64}$/.test(old))throw Error('key')
    const obj=await e.MEDIA.get(old),src=await obj.text()
    if('photos/'+await hash(encoder.encode(src))!==old)throw Error('checksum')
-   i.photo=src
+   i[field]=src
   }
-  seen.set(old,i.photo)
+  seen.set(old,i[field])
+  }
  }
 }
 async function read(e){
@@ -159,3 +161,4 @@ export default {
   if(await hash(await (await e.BACKUPS.get(key)).arrayBuffer())!==digest)throw Error('backup verification')
  }
 }
+

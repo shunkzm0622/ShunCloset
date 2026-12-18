@@ -81,3 +81,8 @@ LocalStorage + D1, automatic sync after edits / return / reconnect, manual sync 
 ### Sync settings UI
 The Settings page now exposes the same device sync controls as Shun Home directly: enable, sync now, disable, conflict review and backup download. Static GitHub Pages shows the enable entry and a truthful unavailable notice; cloud sync requires the managed hosting deployment and private membership grants. Both static and hosted UI states were checked in simulation.
 
+
+
+### Tách nền trang phục (RC10)
+
+Trong màn hình thêm hoặc sửa item (kể cả thêm từ ảnh outfit), căn vùng rồi chọn **Xóa nền AI**. Kết quả ảnh trong suốt (WebP/PNG) được lưu dưới dạng ảnh item, ảnh trước khi tách có thể khôi phục. Đồng bộ và sao lưu giữ cả hai ảnh. Mô hình [BRIA RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) dùng qua Transformers.js 3.8.1, giấy phép sử dụng phi thương mại; suy luận WebAssembly trên thiết bị, lần đầu cần tải khoảng 45 MB. Nút **Nền trơn** là tùy chọn nhẹ cho nền đồng nhất, không dùng AI. Không có API tính phí mới.
