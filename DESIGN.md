@@ -32,3 +32,8 @@ RC8 updates interface files and manifest only on the deployed Cloudflare Worker;
 
 ## RC12 — Gesture-first rail
 - Rail tracks horizontal touch, mouse or pen gestures continuously, with position/rotation interpolated and a bounded snap on release; long swipes can move through multiple garments. Native touch handlers support Safari/WebView; vertical page scrolling remains available. Horizontal trackpad scrolling and keyboard remain supported. Directional arrows are hidden on mobile/coarse pointers, retained as desktop fallback. No changes to wardrobe records or backend.
+
+
+## RC13 — Outfit Lookbook
+
+Preserve Oak & Glass app surfaces and gesture-first wardrobe. On the dressing board, a muted palette-adaptive canvas shows real garment cutouts in layered order next to item thumbnails, names and dominant-color swatches. On desktop, couple boards may appear side by side; on narrow screens they stack. The isolated neutral reference mannequin is an original generated UI illustration, embedded as WebP in CSS; not a photo of the user or a fit/size prediction. Render the mannequin only for a dress or top/bottom combination with eligible image formats. Never invent garments or hide items without images; color extraction and presentation are client-only. Respect image integrity and retain existing save and sync behavior.

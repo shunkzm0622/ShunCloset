@@ -96,3 +96,8 @@ Trong **Tủ đồ**, chọn **Tủ treo** để duyệt trang phục trên than
 ### RC12 — Vuốt tủ treo
 
 Vuốt/kéo trực tiếp trên thanh treo; kéo dài để lướt nhiều món, thả tay để căn món vào giữa. Trên màn hình cảm ứng, nút mũi tên được ẩn; trên desktop vẫn hỗ trợ chuột, trackpad và bàn phím. Dữ liệu không thay đổi.
+
+
+### RC13 — Lookbook phối đồ
+
+Bản xem trước khi phối đồ sử dụng các ảnh item thật, bố trí theo lớp áo trong, áo khoác, quần/váy/đầm, giày và phụ kiện. Bên cạnh là từng món và bảng màu (trích từ pixel không trong suốt của ảnh tách nền nếu có; dùng màu đã khai báo khi không trích được). Xem phối đồ cá nhân/cặp đôi, gợi ý trên trang chủ, lựa chọn thủ công và outfit đã lưu. Mô phỏng 2D trên ma-nơ-canh trung tính tham chiếu khi đủ các lớp có ảnh PNG/WebP; không phải AI virtual try-on, không tính kích cỡ và độ vừa vặn. Không gửi ảnh đến dịch vụ mới, không thay đổi ảnh gốc, DB hay đồng bộ. Chạy `node tests/lookbook.cjs`.
