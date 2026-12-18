@@ -202,4 +202,18 @@ dialog>.row:first-child{margin-bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.rail-stage .rail-item,.rail-shelf{transition:none!important}}
 
+
+/* RC12: gesture-first wardrobe navigation */
+.rail-stage,.rail-stage .rail-item,.rail-stage .rail-item-art,.rail-stage .rail-photo{touch-action:pan-y;-webkit-user-drag:none;-webkit-touch-callout:none}
+.rail-stage{cursor:grab;overscroll-behavior-x:contain}
+.rail-stage.is-dragging,.rail-stage.is-dragging .rail-item{cursor:grabbing}
+.rail-stage.is-dragging .rail-item{transition:none!important}
+.rail-stage .rail-item{transition:left .28s cubic-bezier(.16,1,.3,1),transform .28s cubic-bezier(.16,1,.3,1),filter .2s}
+.rail-gesture-hint{position:absolute;z-index:20;bottom:5px;left:14px;padding:2px 7px;font-size:11px;color:#4e361d;background:#fff6e1b8;border-radius:99px;pointer-events:none}
+@media(max-width:500px),(pointer:coarse){
+ .rail-stage .rail-prev,.rail-stage .rail-next{display:none}
+ .rail-stage .rail-item[data-distance="2"]{visibility:visible;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){.rail-stage .rail-item{transition:none!important}}
+
 </style></head><body><main id="app" class="page"></main><nav id="nav" class="nav" aria-label="Điều hướng chính"></nav><dialog id="modal"></dialog><script src="cloud.js" defer></script><script src="app.js" defer></script></body></html>

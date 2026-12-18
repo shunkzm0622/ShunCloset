@@ -92,3 +92,7 @@ Trong màn hình thêm hoặc sửa item (kể cả thêm từ ảnh outfit), c�
 ![Mockup Interactive Wardrobe Rail](docs/mockup-wardrobe-rail.jpg)
 
 Trong **Tủ đồ**, chọn **Tủ treo** để duyệt trang phục trên thanh treo; dùng vuốt ngang, chạm trực tiếp hoặc nút mũi tên. Món đang chọn xoay chính diện, có thể mở Chi tiết, yêu thích hoặc Phối đồ. Giày/túi/phụ kiện dùng kệ. Chọn **Lưới** để về giao diện cũ. Chế độ được nhớ trên thiết bị. Ảnh sử dụng từ dữ liệu tủ đồ hiện có, không chèn ảnh mẫu; ảnh JPEG có đường dẫn đến công cụ tách nền của RC10. Không thay đổi dữ liệu, đồng bộ hoặc sao lưu.
+
+### RC12 — Vuốt tủ treo
+
+Vuốt/kéo trực tiếp trên thanh treo; kéo dài để lướt nhiều món, thả tay để căn món vào giữa. Trên màn hình cảm ứng, nút mũi tên được ẩn; trên desktop vẫn hỗ trợ chuột, trackpad và bàn phím. Dữ liệu không thay đổi.

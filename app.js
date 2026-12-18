@@ -82,7 +82,7 @@ function moveItem(id,n){
 // Wardrobe rail is a per-device presentation preference, never a wardrobe mutation.
 const railViewKey="shun-closet-view";
 let closetLayout="grid";try{if(localStorage.getItem(railViewKey)==="rail")closetLayout="rail"}catch{}
-let railSelectedId="",railPointer=null,railSuppressUntil=0;
+let railSelectedId="",railPointer=null,railSuppressUntil=0,railWheelSum=0,railWheelAt=0;
 const gridGlyph=()=>ico("M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z");
 const railArrow=dir=>ico(dir<0?"M15 5l-7 7 7 7":"M9 5l7 7-7 7");
 function setClosetLayout(view){
@@ -109,6 +109,12 @@ function railPosition(diff){
  const n=Math.abs(diff),sign=Math.sign(diff);
  return {shift:sign*([0,24,36,46,60][Math.min(n,4)]),mobile:sign*([0,37,63,85,115][Math.min(n,4)]),turn:sign*([0,-67,-76,-79,-81][Math.min(n,4)]),scale:n===0?1:n===1?.91:.84,z:10-n,dist:n};
 }
+// Interpolate the same rail geometry during a gesture instead of moving every
+// hanger by a tiny fixed offset. The selected garment turns as it tracks the finger.
+function railMotionPosition(diff){
+ const lo=Math.floor(diff),hi=Math.ceil(diff),a=railPosition(lo),b=railPosition(hi),t=diff-lo;
+ return {shift:a.shift+(b.shift-a.shift)*t,mobile:a.mobile+(b.mobile-a.mobile)*t,turn:a.turn+(b.turn-a.turn)*t,scale:a.scale+(b.scale-a.scale)*t,z:10-Math.min(9,Math.round(Math.abs(diff))),dist:Math.min(4,Math.round(Math.abs(diff)))};
+}
 function railItemMarkup(i,diff){
  const p=railPosition(diff),shelf=railShelf(i),raw=/^data:image\/jpeg;/.test(i.photo||"");
  return '<button type="button" class="rail-item'+(!diff?' is-front':'')+(shelf?' on-shelf':'')+(raw?' raw-photo':'')+'" data-id="'+esc(i.id)+'" data-distance="'+p.dist+'" style="--shift:'+p.shift+'%;--mobile-shift:'+p.mobile+'%;--turn:'+p.turn+'deg;--scale:'+p.scale+';--depth:'+p.z+'" aria-label="'+esc(i.name)+'" aria-pressed="'+(!diff)+'" tabindex="'+(!diff?0:-1)+'" onclick="railChoose(this.dataset.id,event)"><span class="rail-item-art">'+(shelf?'':'<span class="rail-hook" aria-hidden="true"></span><span class="rail-hanger" aria-hidden="true"><i></i></span>')+photo(i,"rail-photo")+'</span></button>';
@@ -122,25 +128,30 @@ function railHTML(){
  const list=filteredClosetItems();
  if(!list.length)return '<div class="rail-empty">'+itemsHTML()+'</div>';
  const index=railCurrent(list),selected=list[index];
- return '<section class="rail-cabinet" aria-label="Tủ treo tương tác"><div class="rail-stage" data-has-shelf="'+list.slice(Math.max(0,index-3),index+4).some(railShelf)+'" role="group" aria-label="Vuốt ngang hoặc dùng phím mũi tên để duyệt trang phục" onpointerdown="railPointerStart(event)" onpointermove="railPointerMove(event)" onpointerup="railPointerEnd(event)" onpointercancel="railPointerCancel()" onlostpointercapture="railPointerCancel()" onkeydown="railKey(event)"><div class="rail-light" aria-hidden="true"></div><div class="rail-rod" aria-hidden="true"></div><div class="rail-shelf" aria-hidden="true"></div><div class="rail-items">'+list.slice(Math.max(0,index-4),index+5).map(i=>railItemMarkup(i,list.indexOf(i)-index)).join("")+'</div><button type="button" class="rail-prev" aria-label="Trang phục trước" onclick="railStep(-1)" '+(index===0?"disabled":"")+'>'+railArrow(-1)+'</button><button type="button" class="rail-next" aria-label="Trang phục tiếp theo" onclick="railStep(1)" '+(index===list.length-1?"disabled":"")+'>'+railArrow(1)+'</button><div class="rail-count" aria-live="polite">'+(index+1)+' / '+list.length+'</div></div><div class="rail-info" aria-live="polite">'+railDetails(list,index)+'</div></section>';
+ return '<section class="rail-cabinet" aria-label="Tủ treo tương tác"><div class="rail-stage" data-has-shelf="'+list.slice(Math.max(0,index-3),index+4).some(railShelf)+'" role="group" aria-label="Vuốt ngang hoặc dùng phím mũi tên để duyệt trang phục" onpointerdown="railPointerStart(event)" onpointermove="railPointerMove(event)" onpointerup="railPointerEnd(event)" onpointercancel="if(railPointer?.source===\'pointer\')railCancelGesture()" onlostpointercapture="if(railPointer?.source===\'pointer\')railCancelGesture()" ontouchstart="railTouchStart(event)" ontouchmove="railTouchMove(event)" ontouchend="railTouchEnd(event)" ontouchcancel="railCancelGesture()" onwheel="railWheel(event)" onkeydown="railKey(event)"><div class="rail-light" aria-hidden="true"></div><div class="rail-rod" aria-hidden="true"></div><div class="rail-shelf" aria-hidden="true"></div><div class="rail-items">'+list.slice(Math.max(0,index-4),index+5).map(i=>railItemMarkup(i,list.indexOf(i)-index)).join("")+'</div><button type="button" class="rail-prev" aria-label="Trang phục trước" onclick="railStep(-1)" '+(index===0?"disabled":"")+'>'+railArrow(-1)+'</button><button type="button" class="rail-next" aria-label="Trang phục tiếp theo" onclick="railStep(1)" '+(index===list.length-1?"disabled":"")+'>'+railArrow(1)+'</button><div class="rail-gesture-hint" aria-hidden="true">Vuốt ngang</div><div class="rail-count" aria-live="polite">'+(index+1)+' / '+list.length+'</div></div><div class="rail-info" aria-live="polite">'+railDetails(list,index)+'</div></section>';
 }
 function refreshRail(){
  const root=$("#items");if(!root)return;
  root.innerHTML=railHTML();
 }
-function paintRail(list,index,focus=false){
- const stage=$(".rail-stage"),host=stage?.querySelector(".rail-items");
- if(!host){refreshRail();return}
- const desired=list.slice(Math.max(0,index-4),index+5),ids=new Set(desired.map(i=>i.id)),old=new Map(Array.from(host.children).map(b=>[b.dataset.id,b]));
- for(const [id,b] of old)if(!ids.has(id))b.remove();
- for(const i of desired){
-  const diff=list.indexOf(i)-index,p=railPosition(diff);
-  let b=old.get(i.id);
-  if(!b){const t=document.createElement("template");t.innerHTML=railItemMarkup(i,diff);b=t.content.firstElementChild;host.append(b)}
+function railPaintPositions(stage,list,position,settled=false){
+ const host=stage?.querySelector?.(".rail-items");if(!host)return null;
+ const center=Math.max(0,Math.min(list.length-1,Math.round(position)));
+ const first=Math.max(0,center-4),last=Math.min(list.length,center+5),desired=list.slice(first,last);
+ const ids=new Set(desired.map(i=>i.id)),old=new Map(Array.from(host.children).map(b=>[b.dataset.id,b]));
+ for(const [id,b] of old)if(!ids.has(id)){if(railPointer?.source==="touch"&&railPointer.anchor===b){b.dataset.distance=4;b.style.setProperty("--shift","-120%");b.style.setProperty("--mobile-shift","-120%")}else b.remove()}
+ for(let n=first;n<last;n++){
+  const i=list[n],diff=n-position,p=railMotionPosition(diff);let b=old.get(i.id);
+  if(!b){const t=document.createElement("template");t.innerHTML=railItemMarkup(i,n-center);b=t.content.firstElementChild;host.append(b)}
   b.dataset.distance=p.dist;b.style.setProperty("--shift",p.shift+"%");b.style.setProperty("--mobile-shift",p.mobile+"%");b.style.setProperty("--turn",p.turn+"deg");b.style.setProperty("--scale",p.scale);b.style.setProperty("--depth",p.z);
-  b.classList.toggle("is-front",!diff);b.setAttribute("aria-pressed",String(!diff));b.tabIndex=diff?-1:0;
+  if(settled){b.classList.toggle("is-front",!diff);b.setAttribute("aria-pressed",String(!diff));b.tabIndex=diff?-1:0}
  }
- stage.dataset.hasShelf=String(list.slice(Math.max(0,index-3),index+4).some(railShelf));
+ stage.dataset.hasShelf=String(list.slice(Math.max(0,center-3),center+4).some(railShelf));
+ return host;
+}
+function paintRail(list,index,focus=false){
+ const stage=$(".rail-stage"),host=railPaintPositions(stage,list,index,true);
+ if(!host){refreshRail();return}
  stage.querySelector(".rail-prev").disabled=index===0;stage.querySelector(".rail-next").disabled=index===list.length-1;
  stage.querySelector(".rail-count").textContent=(index+1)+" / "+list.length;
  $(".rail-info").innerHTML=railDetails(list,index);
@@ -160,24 +171,91 @@ function railKey(e){
  let n=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:e.key==="Home"?-100000:e.key==="End"?100000:0;
  if(!n)return;e.preventDefault();railStep(n,true);
 }
-function railPointerStart(e){
- if(!e.isPrimary||e.button!==0||e.target.closest(".rail-prev,.rail-next"))return;
- railPointer={id:e.pointerId,x:e.clientX,y:e.clientY,stage:e.currentTarget,drag:false};
+// Native touch events cover iOS Safari and touch webviews. Pointer events
+// handle mouse/pen independently so one physical gesture is never counted twice.
+function railGestureStart(stage,id,x,y,source,anchor=null){
+ if(railPointer)return;
+ const list=filteredClosetItems();if(!list.length)return;
+ const index=railCurrent(list),width=stage.getBoundingClientRect?.().width||350;
+ const mobile=typeof matchMedia==="function"?matchMedia("(max-width:500px)").matches:width<500;
+ railPointer={id,stage,list,index,source,anchor,x,y,lastX:x,lastT:Date.now(),velocity:0,position:index,step:Math.max(65,width*(mobile?.37:.24)),drag:false,vertical:false};
 }
-function railPointerMove(e){
- const p=railPointer;if(!p||p.id!==e.pointerId)return;
- const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(!p.drag&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){p.drag=true;try{p.stage.setPointerCapture(e.pointerId)}catch{}p.stage.classList.add("is-dragging")}
- if(p.drag){if(e.cancelable)e.preventDefault();p.stage.style.setProperty("--rail-drag",Math.max(-46,Math.min(46,dx*.25))+"px")}
+function railGestureMove(id,x,y,e){
+ const p=railPointer;if(!p||p.id!==id||p.vertical)return;
+ const dx=x-p.x,dy=y-p.y;
+ if(!p.drag){
+  if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){p.vertical=true;return}
+  if(Math.abs(dx)<6||Math.abs(dx)<=Math.abs(dy)*1.05)return;
+  p.drag=true;p.stage.classList.add("is-dragging");
+  if(p.source==="pointer")try{p.stage.setPointerCapture(id)}catch{}
+ }
+ if(e?.cancelable)e.preventDefault();
+ const now=Date.now(),dt=now-p.lastT;
+ if(dt>0&&dt<110){const speed=(x-p.lastX)/dt;p.velocity=p.velocity*.45+speed*.55}else if(dt>=110)p.velocity=0;
+ p.lastX=x;p.lastT=now;
+ const raw=p.index-dx/p.step,max=p.list.length-1;
+ p.position=raw<0?Math.max(-.3,raw*.18):raw>max?Math.min(max+.3,max+(raw-max)*.18):raw;
+ railPaintPositions(p.stage,p.list,p.position,false);
 }
-function railPointerEnd(e){
- const p=railPointer;if(!p||p.id!==e.pointerId)return;
- const dx=e.clientX-p.x;
- if(p.drag){railSuppressUntil=Date.now()+350;if(Math.abs(dx)>30)railStep(dx<0?1:-1)}
+function railGestureEnd(id,x,e){
+ const p=railPointer;if(!p||p.id!==id)return;
+ if(!p.drag){railPointerCancel();return}
+ if(e?.cancelable)e.preventDefault();
+ railSuppressUntil=Date.now()+450;
+ const dx=x-p.x,raw=p.index-dx/p.step;
+ const v=Date.now()-p.lastT<110?Math.max(-2,Math.min(2,p.velocity)):0;
+ const projection=raw-v*105/p.step;
+ let next=Math.round(projection);
+ // A short purposeful flick still turns exactly one hanger, even on wide screens.
+ if(Math.abs(dx)>=20&&next===p.index)next=p.index+(dx<0?1:-1);
+ next=Math.max(0,Math.min(p.list.length-1,next));
+ const stage=p.stage,list=p.list;
  railPointerCancel();
+ // Force the pressed state to settle so the final transition starts from the last dragged frame.
+ void stage.offsetWidth;
+ if(list[next]){railSelectedId=list[next].id;paintRail(list,next)}
+}
+function railPointerStart(e){
+ if(e.pointerType==="touch"||!e.isPrimary||e.button!==0||e.target.closest(".rail-prev,.rail-next"))return;
+ railGestureStart(e.currentTarget,e.pointerId,e.clientX,e.clientY,"pointer");
+}
+function railPointerMove(e){if(railPointer?.source==="pointer")railGestureMove(e.pointerId,e.clientX,e.clientY,e)}
+function railPointerEnd(e){if(railPointer?.source==="pointer")railGestureEnd(e.pointerId,e.clientX,e)}
+function railTouchStart(e){
+ if(e.touches.length!==1){railCancelGesture();return}
+ if(e.target.closest?.(".rail-prev,.rail-next"))return;
+ const t=e.changedTouches[0];if(t)railGestureStart(e.currentTarget,t.identifier,t.clientX,t.clientY,"touch",e.target.closest?.(".rail-item")||null);
+}
+function railTouchMove(e){
+ if(railPointer?.source!=="touch")return;
+ if(e.touches.length!==1){railCancelGesture();return}
+ const t=Array.from(e.changedTouches).find(t=>t.identifier===railPointer.id);
+ if(t)railGestureMove(t.identifier,t.clientX,t.clientY,e);
+}
+function railTouchEnd(e){
+ if(railPointer?.source!=="touch")return;
+ const t=Array.from(e.changedTouches).find(t=>t.identifier===railPointer.id);
+ if(t)railGestureEnd(t.identifier,t.clientX,e);
+}
+function railWheel(e){
+ if(railPointer)return;
+ const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX,dy=e.shiftKey?0:e.deltaY;
+ if(Math.abs(dx)<Math.abs(dy)||!dx)return;
+ if(e.cancelable)e.preventDefault();
+ const now=Date.now(),unit=e.deltaMode===1?16:e.deltaMode===2?e.currentTarget.clientWidth||350:1;
+ if(now-railWheelAt>160)railWheelSum=0;
+ railWheelAt=now;railWheelSum+=dx*unit;
+ if(Math.abs(railWheelSum)>=54){const n=Math.sign(railWheelSum)*Math.min(3,Math.floor(Math.abs(railWheelSum)/54));railWheelSum-=n*54;railStep(n)}
+}
+function railCancelGesture(){
+ const p=railPointer;if(!p)return;
+ if(p.drag)railSuppressUntil=Date.now()+450;
+ railPointerCancel();
+ if(p.drag)paintRail(p.list,p.index);
 }
 function railPointerCancel(){
- if(!railPointer)return;railPointer.stage.style.setProperty("--rail-drag","0px");railPointer.stage.classList.remove("is-dragging");railPointer=null;
+ if(!railPointer)return;
+ const p=railPointer;railPointer=null;p.stage.classList.remove("is-dragging");
 }
 function itemsHTML(){let arr=filteredClosetItems();return arr.length?arr.slice(0,closetLimit).map(i=>'<article class="card item" tabindex="0" aria-label="'+esc(i.name)+'" onclick="detail(\''+i.id+'\')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();detail(\''+i.id+'\')}"><button aria-label="Yêu thích" aria-pressed="'+!!i.favorite+'" class="heart '+(i.favorite?"selected":"")+'" onclick="event.stopPropagation();favorite(\''+i.id+'\')">'+gi("heart")+'</button>'+photo(i)+'<div class="meta"><div class="item-title"><h3>'+esc(i.name)+'</h3>'+own(i.owner)+'</div><small>'+esc(i.code)+' · '+wear(i)+' lần</small>'+(stateName(i)!=="Đang dùng"?'<small>'+esc(stateName(i))+'</small>':'')+(page==='storage'?'<small>Mặc gần nhất · '+esc(last(i))+'</small>'+(i.storageDate?'<small>Chuyển trạng thái · '+esc(i.storageDate)+'</small>':'')+moveButtons(i,true):'')+'</div></article>').join("")+(arr.length>closetLimit?'<button class="wide" onclick="moreCloset()">Hiện thêm · '+Math.min(closetLimit,arr.length)+'/'+arr.length+'</button>':""):'<div class="wide">'+(page==="storage"?empty("Chưa có món phù hợp","Thử đổi thẻ hoặc bộ lọc."):query||fav||kind!=="all"?empty("Không tìm thấy trang phục","Thử từ khóa hoặc bộ lọc khác.",'<button onclick="query=\'\';fav=false;kind=\'all\';render()">Xóa bộ lọc</button>'):empty("Tủ đồ chưa có trang phục","Thêm ảnh trang phục để bắt đầu.",'<button class="primary" onclick="editItem()">'+gi("camera")+' Thêm trang phục</button>'))+'</div>'}
 function closet(){let live=db.items.filter(i=>!isStored(i));return '<div class="section-title"><div><h2>Tủ đồ</h2><small>'+live.length+' món</small></div><div class="closet-head-actions">'+closetViewToggle()+'<button class="storage-link" onclick="openStorage()">Đồ cũ ›</button></div></div>'+seg(["all","Anh","Be","Chung"],owner,"setOwner")+closetFilters()}
@@ -255,7 +333,7 @@ function changeMonth(n){month=new Date(month.getFullYear(),month.getMonth()+n,1)
 function history(){let y=month.getFullYear(),m=month.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),logs=db.logs.filter(l=>historyOwner==="all"||l.owner===historyOwner);return '<div class="row between"><h2>Lịch sử mặc đồ</h2><button onclick="go(\'planner\')">Lịch dự kiến</button></div>'+seg(["all","Anh","Be"],historyOwner,"setHistory")+'<div class="card stack"><div class="row between"><button onclick="changeMonth(-1)">‹</button><b>Tháng '+(m+1)+', '+y+'</b><button onclick="changeMonth(1)">›</button></div><div class="calendar">'+["T2","T3","T4","T5","T6","T7","CN"].map(x=>'<small>'+x+'</small>').join("")+'<span></span>'.repeat(offset)+Array.from({length:days},(_,k)=>{let d=localDate(new Date(y,m,k+1)),owners=[...new Set(logs.filter(l=>l.date===d).map(l=>l.owner))];return '<button class="'+(d===day?"active":"")+'" onclick="chooseDay(\''+d+'\')">'+(k+1)+'<div class="dots">'+owners.map(o=>'<i class="dot '+o+'"></i>').join("")+'</div></button>'}).join("")+'</div><div class="row">'+own("Anh")+own("Be")+'</div></div><h3>Nhật ký ngày '+esc(day.split("-").reverse().join("/"))+'</h3>'+(logs.some(l=>l.date===day)?logs.filter(l=>l.date===day).map(o=>outfitRow(o)).join(""):empty("Chưa có nhật ký","Chọn ngày khác hoặc ghi nhận outfit mới."))}
 function stats(){return advancedStats()}
 function storageSummary(){let bytes=new Blob([JSON.stringify(db)]).size;return '<div class="card stack"><h3>Dung lượng dữ liệu</h3><small>'+(bytes/1024/1024).toFixed(2)+' MiB · bao gồm ảnh, lịch sử và dữ liệu AI</small>'+(bytes>1500000?'<small>Cần sao lưu. Bản cloud dự kiến giới hạn 1.8 MB mỗi snapshot.</small>':"")+'</div>'}
-const closetVersion="1.0.0-rc.11"
+const closetVersion="1.0.0-rc.12"
 function updatePanel(){
  show(head("Cập nhật ứng dụng")+'<div class="stack"><p>Phiên bản hiện tại <b>'+closetVersion+'</b></p><small id="updateNote" aria-live="polite"></small><button class="primary full" style="display:none" id="updateApply">Tải giao diện mới</button><button id="updateCheck" onclick="checkAppUpdate()">Kiểm tra cập nhật</button><small>Ảnh và dữ liệu đã lưu trên thiết bị được giữ nguyên.</small></div>')
  checkAppUpdate()
