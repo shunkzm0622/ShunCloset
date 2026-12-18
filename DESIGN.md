@@ -23,3 +23,9 @@ Approved mockup: [docs/mockup-oak-glass.jpg](docs/mockup-oak-glass.jpg), 18 Dece
 
 ## Release boundary
 RC8 updates interface files and manifest only on the deployed Cloudflare Worker; unchanged worker runtime modules and existing DB, media, backup, AI and Access bindings. No migrations. The static GitHub Pages build remains local-only.
+
+## RC11 — Interactive wardrobe rail (approved 18 December 2026)
+- [Approved rail mockup](docs/mockup-wardrobe-rail.jpg): the rail is a selectable presentation of existing wardrobe records, alongside the grid. Preserve filters, owners, sync, storage, and the existing four routes. The preference is stored locally, not in closet data. Empty wardrobes have an actionable empty state, not mock garments.
+- Selected item fronts the viewer; neighboring garments rotate in perspective and slide. Horizontal pointer swipes, arrows, direct selection and arrow/Home/End keyboard navigation share one selection. Respect reduced-motion preferences. A shelf handles shoes, bags and accessories. Actual transparent PNG/WebP photos are used; JPEG photos remain intact and link to background removal.
+- Material: original generated oak plate, resized to 900×600 WebP and inlined for the cabinet. Prompt: orthographic full-bleed natural pale honey blonde oak wardrobe back panel, subtle vertical grain, diffuse even daylight, no rods, clothing, furniture edges, objects or typography. The rail and hooks are dynamic CSS geometry; the wardrobe images are actual synced items, never the artwork in the mockup.
+- Desktop rail view expands into a sidebar layout; mobile uses the existing floating glass navigation. No new external model, data migration or backend change.

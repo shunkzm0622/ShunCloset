@@ -22,12 +22,14 @@ function wear(i){return db.logs.filter(l=>l.items.includes(i.id)).length}
 function last(i){return db.logs.filter(l=>l.items.includes(i.id)).map(l=>l.date).sort().at(-1)||"Chưa ghi nhận"}
 function money(n){return Number(n||0).toLocaleString("vi-VN")+" đ"}
 function render(){
+ railPointerCancel();
  const active=page==="storage"?"closet":page==="home"?"studio":page==="planner"?"history":page==="stats"?"settings":page;
  $("#nav").innerHTML=navs.map(([p,t,d])=>'<button class="'+(active===p?"active":"")+'" '+(active===p?'aria-current="page"':'')+' onclick="go(\''+p+'\')">'+ico(d)+esc(t)+'</button>').join("");
+ document.body?.classList?.toggle("rail-view",page==="closet"&&closetLayout==="rail");
  const header=page==="closet"?'<header class="top wardrobe-top"><h1 class="brand-title">Shun Closet</h1><button class="icon-button" title="Đồng bộ" aria-label="Đồng bộ dữ liệu" onclick="manualClosetSync()">'+gi("sync")+'</button></header>':'';
  $("#app").innerHTML=header+'<div class="stack">'+({home,closet,storage:storagePage,studio,history,stats,settings,planner}[page]||closet)()+'</div>'+(page==="closet"?'<button class="capture-fab" title="Thêm trang phục" aria-label="Thêm trang phục" onclick="editItem()">'+gi("camera")+'</button>':'');
 }
-function setOwner(v){owner=v;closetLimit=48;render()}function setHistory(v){historyOwner=v;render()}function setMode(v){mode=v;recommendation=null;render()}function setKind(v){kind=v;closetLimit=48;render();const active=$(".category-strip .active");if(active)active.scrollIntoView({block:"nearest",inline:"center"})}function setQuery(v){query=v;closetLimit=48;const g=$("#items");if(g)g.innerHTML=itemsHTML()}function toggleFav(){fav=!fav;closetLimit=48;render()}
+function setOwner(v){owner=v;closetLimit=48;render()}function setHistory(v){historyOwner=v;render()}function setMode(v){mode=v;recommendation=null;render()}function setKind(v){kind=v;closetLimit=48;render();const active=$(".category-strip .active");if(active)active.scrollIntoView({block:"nearest",inline:"center"})}function setQuery(v){query=v;closetLimit=48;const g=$("#items");if(g)g.innerHTML=page==="closet"&&closetLayout==="rail"?railHTML():itemsHTML()}function toggleFav(){fav=!fav;closetLimit=48;render()}
 function moreCloset(){closetLimit+=48;let g=$("#items");if(g)g.innerHTML=itemsHTML()}
 function moreStudio(){studioLimit+=30;render()}
 let storageTab="pending",storageSort="last"
@@ -77,9 +79,109 @@ function moveItem(id,n){
  render()
 }
 
-function itemsHTML(){let arr=db.items.filter(i=>(page==="storage"?inGroup(i,storageTab):!isStored(i))&&(owner==="all"||i.owner===owner)&&(kind==="all"||i.category===kind)&&(!fav||i.favorite)&&[i.name,i.code,i.brand,i.color,...i.tags].join(" ").toLowerCase().includes(query.toLowerCase()));if(page==="storage")arr.sort(compareStorage);return arr.length?arr.slice(0,closetLimit).map(i=>'<article class="card item" tabindex="0" aria-label="'+esc(i.name)+'" onclick="detail(\''+i.id+'\')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();detail(\''+i.id+'\')}"><button aria-label="Yêu thích" aria-pressed="'+!!i.favorite+'" class="heart '+(i.favorite?"selected":"")+'" onclick="event.stopPropagation();favorite(\''+i.id+'\')">'+gi("heart")+'</button>'+photo(i)+'<div class="meta"><div class="item-title"><h3>'+esc(i.name)+'</h3>'+own(i.owner)+'</div><small>'+esc(i.code)+' · '+wear(i)+' lần</small>'+(stateName(i)!=="Đang dùng"?'<small>'+esc(stateName(i))+'</small>':'')+(page==='storage'?'<small>Mặc gần nhất · '+esc(last(i))+'</small>'+(i.storageDate?'<small>Chuyển trạng thái · '+esc(i.storageDate)+'</small>':'')+moveButtons(i,true):'')+'</div></article>').join("")+(arr.length>closetLimit?'<button class="wide" onclick="moreCloset()">Hiện thêm · '+Math.min(closetLimit,arr.length)+'/'+arr.length+'</button>':""):'<div class="wide">'+(page==="storage"?empty("Chưa có món phù hợp","Thử đổi thẻ hoặc bộ lọc."):query||fav||kind!=="all"?empty("Không tìm thấy trang phục","Thử từ khóa hoặc bộ lọc khác.",'<button onclick="query=\'\';fav=false;kind=\'all\';render()">Xóa bộ lọc</button>'):empty("Tủ đồ chưa có trang phục","Thêm ảnh trang phục để bắt đầu.",'<button class="primary" onclick="editItem()">'+gi("camera")+' Thêm trang phục</button>'))+'</div>'}
-function closet(){let live=db.items.filter(i=>!isStored(i));return '<div class="section-title"><div><h2>Tủ đồ</h2><small>'+live.length+' món</small></div><button class="storage-link" onclick="openStorage()">Đồ cũ ›</button></div>'+seg(["all","Anh","Be","Chung"],owner,"setOwner")+closetFilters()}
-function closetFilters(){const cats=[{code:"all",name:"Tất cả"},...db.categories.filter(c=>c.active||c.code===kind)];return '<div class="search-row"><div class="search-wrap">'+gi("search")+'<input type="search" aria-label="Tìm kiếm trong tủ đồ" placeholder="Tìm kiếm trong tủ đồ…" value="'+esc(query)+'" oninput="setQuery(this.value)"></div><button aria-expanded="'+filtersOpen+'" onclick="filtersOpen=!filtersOpen;render()">'+gi("filter")+' Bộ lọc'+(fav?' · 1':'')+'</button></div>'+(filtersOpen?'<div class="filter-panel"><select aria-label="Loại trang phục" onchange="setKind(this.value)">'+options(cats.map(c=>[c.code,c.name]),kind)+'</select><button class="'+(fav?'primary':'')+'" aria-pressed="'+fav+'" onclick="toggleFav()">'+gi("heart")+' Yêu thích</button></div>':'')+'<div class="category-strip" aria-label="Danh mục">'+cats.map(c=>'<button aria-pressed="'+(c.code===kind)+'" class="'+(c.code===kind?'active':'')+'" onclick="setKind(\''+esc(c.code)+'\')">'+esc(c.name)+'</button>').join("")+'</div><div class="grid" id="items">'+itemsHTML()+'</div>'}
+// Wardrobe rail is a per-device presentation preference, never a wardrobe mutation.
+const railViewKey="shun-closet-view";
+let closetLayout="grid";try{if(localStorage.getItem(railViewKey)==="rail")closetLayout="rail"}catch{}
+let railSelectedId="",railPointer=null,railSuppressUntil=0;
+const gridGlyph=()=>ico("M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z");
+const railArrow=dir=>ico(dir<0?"M15 5l-7 7 7 7":"M9 5l7 7-7 7");
+function setClosetLayout(view){
+ if(!["grid","rail"].includes(view)||view===closetLayout)return;
+ closetLayout=view;try{localStorage.setItem(railViewKey,view)}catch{}
+ render();
+}
+function closetViewToggle(){return '<div class="rail-view-toggle" role="group" aria-label="Chế độ hiển thị tủ đồ"><button type="button" aria-pressed="'+(closetLayout==="grid")+'" class="'+(closetLayout==="grid"?"active":"")+'" onclick="setClosetLayout(\'grid\')">'+gridGlyph()+'<span>Lưới</span></button><button type="button" aria-pressed="'+(closetLayout==="rail")+'" class="'+(closetLayout==="rail"?"active":"")+'" onclick="setClosetLayout(\'rail\')">'+hanger+'<span>Tủ treo</span></button></div>'}
+function filteredClosetItems(){
+ const q=query.toLowerCase();
+ const list=db.items.filter(i=>(page==="storage"?inGroup(i,storageTab):!isStored(i))&&(owner==="all"||i.owner===owner)&&(kind==="all"||i.category===kind)&&(!fav||i.favorite)&&[i.name,i.code,i.brand,i.color,...i.tags].join(" ").toLowerCase().includes(q));
+ return page==="storage"?list.sort(compareStorage):list;
+}
+function railCurrent(list){
+ let index=list.findIndex(i=>i.id===railSelectedId);
+ if(index<0){index=0;railSelectedId=list[0]?.id||""}
+ return index;
+}
+function railShelf(i){
+ const category=db.categories.find(c=>c.code===i.category)?.name||"";
+ return ["Giay","Dep","Tui","PK"].includes(i.category)||/giày|dép|túi|phụ kiện/i.test(category);
+}
+function railPosition(diff){
+ const n=Math.abs(diff),sign=Math.sign(diff);
+ return {shift:sign*([0,24,36,46,60][Math.min(n,4)]),mobile:sign*([0,37,63,85,115][Math.min(n,4)]),turn:sign*([0,-67,-76,-79,-81][Math.min(n,4)]),scale:n===0?1:n===1?.91:.84,z:10-n,dist:n};
+}
+function railItemMarkup(i,diff){
+ const p=railPosition(diff),shelf=railShelf(i),raw=/^data:image\/jpeg;/.test(i.photo||"");
+ return '<button type="button" class="rail-item'+(!diff?' is-front':'')+(shelf?' on-shelf':'')+(raw?' raw-photo':'')+'" data-id="'+esc(i.id)+'" data-distance="'+p.dist+'" style="--shift:'+p.shift+'%;--mobile-shift:'+p.mobile+'%;--turn:'+p.turn+'deg;--scale:'+p.scale+';--depth:'+p.z+'" aria-label="'+esc(i.name)+'" aria-pressed="'+(!diff)+'" tabindex="'+(!diff?0:-1)+'" onclick="railChoose(this.dataset.id,event)"><span class="rail-item-art">'+(shelf?'':'<span class="rail-hook" aria-hidden="true"></span><span class="rail-hanger" aria-hidden="true"><i></i></span>')+photo(i,"rail-photo")+'</span></button>';
+}
+function railDetails(list,index){
+ const i=list[index];if(!i)return "";
+ const raw=/^data:image\/jpeg;/.test(i.photo||"");
+ return '<div class="rail-info-main"><div class="rail-info-title"><h3>'+esc(i.name)+'</h3><small>'+esc(names[i.owner]||i.owner)+' · '+esc(i.code)+' · '+wear(i)+' lần mặc</small></div><button type="button" class="rail-favorite'+(i.favorite?' selected':'')+'" data-id="'+esc(i.id)+'" aria-label="'+(i.favorite?'Bỏ yêu thích':'Yêu thích')+'" aria-pressed="'+!!i.favorite+'" onclick="favorite(this.dataset.id)">'+gi("heart")+'</button></div><div class="rail-info-actions"><button type="button" data-id="'+esc(i.id)+'" onclick="detail(this.dataset.id)">'+gi("tag")+' Chi tiết</button><button type="button" class="primary" data-id="'+esc(i.id)+'" onclick="startWithItem(this.dataset.id)" '+(!usable(i)?'disabled':'')+'>'+hanger+' Phối đồ</button></div>'+(raw?'<button type="button" class="rail-cutout-link" data-id="'+esc(i.id)+'" onclick="editItem(this.dataset.id)">✧ Tách nền ảnh để treo tự nhiên hơn</button>':'');
+}
+function railHTML(){
+ const list=filteredClosetItems();
+ if(!list.length)return '<div class="rail-empty">'+itemsHTML()+'</div>';
+ const index=railCurrent(list),selected=list[index];
+ return '<section class="rail-cabinet" aria-label="Tủ treo tương tác"><div class="rail-stage" data-has-shelf="'+list.slice(Math.max(0,index-3),index+4).some(railShelf)+'" role="group" aria-label="Vuốt ngang hoặc dùng phím mũi tên để duyệt trang phục" onpointerdown="railPointerStart(event)" onpointermove="railPointerMove(event)" onpointerup="railPointerEnd(event)" onpointercancel="railPointerCancel()" onlostpointercapture="railPointerCancel()" onkeydown="railKey(event)"><div class="rail-light" aria-hidden="true"></div><div class="rail-rod" aria-hidden="true"></div><div class="rail-shelf" aria-hidden="true"></div><div class="rail-items">'+list.slice(Math.max(0,index-4),index+5).map(i=>railItemMarkup(i,list.indexOf(i)-index)).join("")+'</div><button type="button" class="rail-prev" aria-label="Trang phục trước" onclick="railStep(-1)" '+(index===0?"disabled":"")+'>'+railArrow(-1)+'</button><button type="button" class="rail-next" aria-label="Trang phục tiếp theo" onclick="railStep(1)" '+(index===list.length-1?"disabled":"")+'>'+railArrow(1)+'</button><div class="rail-count" aria-live="polite">'+(index+1)+' / '+list.length+'</div></div><div class="rail-info" aria-live="polite">'+railDetails(list,index)+'</div></section>';
+}
+function refreshRail(){
+ const root=$("#items");if(!root)return;
+ root.innerHTML=railHTML();
+}
+function paintRail(list,index,focus=false){
+ const stage=$(".rail-stage"),host=stage?.querySelector(".rail-items");
+ if(!host){refreshRail();return}
+ const desired=list.slice(Math.max(0,index-4),index+5),ids=new Set(desired.map(i=>i.id)),old=new Map(Array.from(host.children).map(b=>[b.dataset.id,b]));
+ for(const [id,b] of old)if(!ids.has(id))b.remove();
+ for(const i of desired){
+  const diff=list.indexOf(i)-index,p=railPosition(diff);
+  let b=old.get(i.id);
+  if(!b){const t=document.createElement("template");t.innerHTML=railItemMarkup(i,diff);b=t.content.firstElementChild;host.append(b)}
+  b.dataset.distance=p.dist;b.style.setProperty("--shift",p.shift+"%");b.style.setProperty("--mobile-shift",p.mobile+"%");b.style.setProperty("--turn",p.turn+"deg");b.style.setProperty("--scale",p.scale);b.style.setProperty("--depth",p.z);
+  b.classList.toggle("is-front",!diff);b.setAttribute("aria-pressed",String(!diff));b.tabIndex=diff?-1:0;
+ }
+ stage.dataset.hasShelf=String(list.slice(Math.max(0,index-3),index+4).some(railShelf));
+ stage.querySelector(".rail-prev").disabled=index===0;stage.querySelector(".rail-next").disabled=index===list.length-1;
+ stage.querySelector(".rail-count").textContent=(index+1)+" / "+list.length;
+ $(".rail-info").innerHTML=railDetails(list,index);
+ if(focus)host.querySelector(".is-front")?.focus({preventScroll:true});
+}
+function railChoose(id,e){
+ if(e&&e.detail!==0&&Date.now()<railSuppressUntil)return;
+ const list=filteredClosetItems(),index=list.findIndex(i=>i.id===id);if(index<0)return;
+ if(id===railSelectedId)return;railSelectedId=id;paintRail(list,index,e?.detail===0);
+}
+function railStep(n,focus=false){
+ const list=filteredClosetItems();if(!list.length)return;
+ const old=railCurrent(list),next=Math.max(0,Math.min(list.length-1,old+n));if(old===next)return;
+ railSelectedId=list[next].id;paintRail(list,next,focus);
+}
+function railKey(e){
+ let n=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:e.key==="Home"?-100000:e.key==="End"?100000:0;
+ if(!n)return;e.preventDefault();railStep(n,true);
+}
+function railPointerStart(e){
+ if(!e.isPrimary||e.button!==0||e.target.closest(".rail-prev,.rail-next"))return;
+ railPointer={id:e.pointerId,x:e.clientX,y:e.clientY,stage:e.currentTarget,drag:false};
+}
+function railPointerMove(e){
+ const p=railPointer;if(!p||p.id!==e.pointerId)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(!p.drag&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){p.drag=true;try{p.stage.setPointerCapture(e.pointerId)}catch{}p.stage.classList.add("is-dragging")}
+ if(p.drag){if(e.cancelable)e.preventDefault();p.stage.style.setProperty("--rail-drag",Math.max(-46,Math.min(46,dx*.25))+"px")}
+}
+function railPointerEnd(e){
+ const p=railPointer;if(!p||p.id!==e.pointerId)return;
+ const dx=e.clientX-p.x;
+ if(p.drag){railSuppressUntil=Date.now()+350;if(Math.abs(dx)>30)railStep(dx<0?1:-1)}
+ railPointerCancel();
+}
+function railPointerCancel(){
+ if(!railPointer)return;railPointer.stage.style.setProperty("--rail-drag","0px");railPointer.stage.classList.remove("is-dragging");railPointer=null;
+}
+function itemsHTML(){let arr=filteredClosetItems();return arr.length?arr.slice(0,closetLimit).map(i=>'<article class="card item" tabindex="0" aria-label="'+esc(i.name)+'" onclick="detail(\''+i.id+'\')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();detail(\''+i.id+'\')}"><button aria-label="Yêu thích" aria-pressed="'+!!i.favorite+'" class="heart '+(i.favorite?"selected":"")+'" onclick="event.stopPropagation();favorite(\''+i.id+'\')">'+gi("heart")+'</button>'+photo(i)+'<div class="meta"><div class="item-title"><h3>'+esc(i.name)+'</h3>'+own(i.owner)+'</div><small>'+esc(i.code)+' · '+wear(i)+' lần</small>'+(stateName(i)!=="Đang dùng"?'<small>'+esc(stateName(i))+'</small>':'')+(page==='storage'?'<small>Mặc gần nhất · '+esc(last(i))+'</small>'+(i.storageDate?'<small>Chuyển trạng thái · '+esc(i.storageDate)+'</small>':'')+moveButtons(i,true):'')+'</div></article>').join("")+(arr.length>closetLimit?'<button class="wide" onclick="moreCloset()">Hiện thêm · '+Math.min(closetLimit,arr.length)+'/'+arr.length+'</button>':""):'<div class="wide">'+(page==="storage"?empty("Chưa có món phù hợp","Thử đổi thẻ hoặc bộ lọc."):query||fav||kind!=="all"?empty("Không tìm thấy trang phục","Thử từ khóa hoặc bộ lọc khác.",'<button onclick="query=\'\';fav=false;kind=\'all\';render()">Xóa bộ lọc</button>'):empty("Tủ đồ chưa có trang phục","Thêm ảnh trang phục để bắt đầu.",'<button class="primary" onclick="editItem()">'+gi("camera")+' Thêm trang phục</button>'))+'</div>'}
+function closet(){let live=db.items.filter(i=>!isStored(i));return '<div class="section-title"><div><h2>Tủ đồ</h2><small>'+live.length+' món</small></div><div class="closet-head-actions">'+closetViewToggle()+'<button class="storage-link" onclick="openStorage()">Đồ cũ ›</button></div></div>'+seg(["all","Anh","Be","Chung"],owner,"setOwner")+closetFilters()}
+function closetFilters(){const cats=[{code:"all",name:"Tất cả"},...db.categories.filter(c=>c.active||c.code===kind)];return '<div class="search-row"><div class="search-wrap">'+gi("search")+'<input type="search" aria-label="Tìm kiếm trong tủ đồ" placeholder="Tìm kiếm trong tủ đồ…" value="'+esc(query)+'" oninput="setQuery(this.value)"></div><button aria-expanded="'+filtersOpen+'" onclick="filtersOpen=!filtersOpen;render()">'+gi("filter")+' Bộ lọc'+(fav?' · 1':'')+'</button></div>'+(filtersOpen?'<div class="filter-panel"><select aria-label="Loại trang phục" onchange="setKind(this.value)">'+options(cats.map(c=>[c.code,c.name]),kind)+'</select><button class="'+(fav?'primary':'')+'" aria-pressed="'+fav+'" onclick="toggleFav()">'+gi("heart")+' Yêu thích</button></div>':'')+'<div class="category-strip" aria-label="Danh mục">'+cats.map(c=>'<button aria-pressed="'+(c.code===kind)+'" class="'+(c.code===kind?'active':'')+'" onclick="setKind(\''+esc(c.code)+'\')">'+esc(c.name)+'</button>').join("")+'</div><div class="'+(page==="closet"&&closetLayout==="rail"?"rail-content":"grid")+'" id="items">'+(page==="closet"&&closetLayout==="rail"?railHTML():itemsHTML())+'</div>'}
 function favorite(id){const i=db.items.find(i=>i.id===id);if(i){let old=structuredClone(db);i.favorite=!i.favorite;if(!save("Cập nhật yêu thích "+i.code)){db=old;return}render()}}
 function show(html){cancelRemoval();const m=$("#modal");m.classList.remove("detail-modal");m.innerHTML=html;if(!m.open)m.showModal()}function closeModal(){cancelRemoval();if(captureBusy){captureToken++;stopVision();captureBusy=false}$("#modal").close();$("#modal").classList.remove("detail-modal")}
 function head(t){return '<div class="row between"><h2>'+esc(t)+'</h2><button class="ghost" onclick="closeModal()">✕</button></div>'}
@@ -153,7 +255,7 @@ function changeMonth(n){month=new Date(month.getFullYear(),month.getMonth()+n,1)
 function history(){let y=month.getFullYear(),m=month.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),logs=db.logs.filter(l=>historyOwner==="all"||l.owner===historyOwner);return '<div class="row between"><h2>Lịch sử mặc đồ</h2><button onclick="go(\'planner\')">Lịch dự kiến</button></div>'+seg(["all","Anh","Be"],historyOwner,"setHistory")+'<div class="card stack"><div class="row between"><button onclick="changeMonth(-1)">‹</button><b>Tháng '+(m+1)+', '+y+'</b><button onclick="changeMonth(1)">›</button></div><div class="calendar">'+["T2","T3","T4","T5","T6","T7","CN"].map(x=>'<small>'+x+'</small>').join("")+'<span></span>'.repeat(offset)+Array.from({length:days},(_,k)=>{let d=localDate(new Date(y,m,k+1)),owners=[...new Set(logs.filter(l=>l.date===d).map(l=>l.owner))];return '<button class="'+(d===day?"active":"")+'" onclick="chooseDay(\''+d+'\')">'+(k+1)+'<div class="dots">'+owners.map(o=>'<i class="dot '+o+'"></i>').join("")+'</div></button>'}).join("")+'</div><div class="row">'+own("Anh")+own("Be")+'</div></div><h3>Nhật ký ngày '+esc(day.split("-").reverse().join("/"))+'</h3>'+(logs.some(l=>l.date===day)?logs.filter(l=>l.date===day).map(o=>outfitRow(o)).join(""):empty("Chưa có nhật ký","Chọn ngày khác hoặc ghi nhận outfit mới."))}
 function stats(){return advancedStats()}
 function storageSummary(){let bytes=new Blob([JSON.stringify(db)]).size;return '<div class="card stack"><h3>Dung lượng dữ liệu</h3><small>'+(bytes/1024/1024).toFixed(2)+' MiB · bao gồm ảnh, lịch sử và dữ liệu AI</small>'+(bytes>1500000?'<small>Cần sao lưu. Bản cloud dự kiến giới hạn 1.8 MB mỗi snapshot.</small>':"")+'</div>'}
-const closetVersion="1.0.0-rc.10"
+const closetVersion="1.0.0-rc.11"
 function updatePanel(){
  show(head("Cập nhật ứng dụng")+'<div class="stack"><p>Phiên bản hiện tại <b>'+closetVersion+'</b></p><small id="updateNote" aria-live="polite"></small><button class="primary full" style="display:none" id="updateApply">Tải giao diện mới</button><button id="updateCheck" onclick="checkAppUpdate()">Kiểm tra cập nhật</button><small>Ảnh và dữ liệu đã lưu trên thiết bị được giữ nguyên.</small></div>')
  checkAppUpdate()

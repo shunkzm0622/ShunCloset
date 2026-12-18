@@ -86,3 +86,9 @@ The Settings page now exposes the same device sync controls as Shun Home directl
 ### Tách nền trang phục (RC10)
 
 Trong màn hình thêm hoặc sửa item (kể cả thêm từ ảnh outfit), căn vùng rồi chọn **Xóa nền AI**. Kết quả ảnh trong suốt (WebP/PNG) được lưu dưới dạng ảnh item, ảnh trước khi tách có thể khôi phục. Đồng bộ và sao lưu giữ cả hai ảnh. Mô hình [BRIA RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) dùng qua Transformers.js 3.8.1, giấy phép sử dụng phi thương mại; suy luận WebAssembly trên thiết bị, lần đầu cần tải khoảng 45 MB. Nút **Nền trơn** là tùy chọn nhẹ cho nền đồng nhất, không dùng AI. Không có API tính phí mới.
+
+### Tủ treo tương tác (RC11)
+
+![Mockup Interactive Wardrobe Rail](docs/mockup-wardrobe-rail.jpg)
+
+Trong **Tủ đồ**, chọn **Tủ treo** để duyệt trang phục trên thanh treo; dùng vuốt ngang, chạm trực tiếp hoặc nút mũi tên. Món đang chọn xoay chính diện, có thể mở Chi tiết, yêu thích hoặc Phối đồ. Giày/túi/phụ kiện dùng kệ. Chọn **Lưới** để về giao diện cũ. Chế độ được nhớ trên thiết bị. Ảnh sử dụng từ dữ liệu tủ đồ hiện có, không chèn ảnh mẫu; ảnh JPEG có đường dẫn đến công cụ tách nền của RC10. Không thay đổi dữ liệu, đồng bộ hoặc sao lưu.
